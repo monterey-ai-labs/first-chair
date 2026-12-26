@@ -237,7 +237,30 @@ html:has(#hold:not([hidden])) :is(#hud,#quick,#touch,#ask,#subs){visibility:hidd
   #sums { display: none; }
 }
 
-/* A private challenge, offered only at the finish. */
+/* A short first race, then a link to the actual finish time. */
+#quickRace {
+  margin-left: 6px;
+  padding: 0 12px;
+  height: 38px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #ffdf6c;
+  color: var(--ink);
+  text-shadow: none;
+}
+#start.picking #quickRace { display: none; }
+#start.challenged #badge {
+  background: #10233ded;
+  border-radius: 9px;
+  padding: 4px 8px;
+  font-size: 13px;
+  color: white;
+}
+#start.challenged #race { background: #ffdf6c; }
+@media (max-width: 360px), (max-height: 565px) {
+  #quickRace { font-size: 13px; padding: 0 9px; height: 36px; }
+}
 #origin {
   font-size: 13px;
   font-weight: 500;
@@ -260,15 +283,16 @@ html:has(#hold:not([hidden])) :is(#hud,#quick,#touch,#ask,#subs){visibility:hidd
 #duel strong { font-weight: 600; }
 #duel span { display: block; font-size: 13px; color: var(--dim); }
 #duel button {
-  height: 42px;
+  min-height: 44px;
   padding: 0 15px;
   font-size: 14px;
   font-weight: 600;
   border: 1px solid #ffffff66;
   border-radius: 22px;
-  background: #ffffff14;
+  background: #ffdf6c;
+  color: var(--ink);
 }
-#duel button:hover { background: #ffffff2e; }
+#quickRace:hover, #duel button:hover, #start.challenged #race:hover { background: #ffe996; }
 #duel label { width: 100%; font-size: 13px; }
 #duel input {
   display: block;
@@ -288,6 +312,22 @@ html:has(#hold:not([hidden])) :is(#hud,#quick,#touch,#ask,#subs){visibility:hidd
   #end .card { padding: 16px; }
   #end .go { margin-top: 12px; }
   #duel button { padding: 0 12px; }
+}
+@media (max-width: 360px) {
+  #end dl { gap: 9px; margin-top: 11px; }
+  #duel { gap: 6px; margin-top: 11px; padding-top: 11px; }
+  #duel button { font-size: 13px; padding: 0 9px; }
+  #start.challenged #sel { bottom: 112px; }
+  #start.challenged #sel h2 { font-size: 26px; }
+}
+@media (max-width: 760px) and (max-height: 360px) and (orientation: landscape) {
+  #start header { top: 7px; }
+  #start #sel { bottom: 64px; width: 55%; }
+  #start #sel h2 { font-size: 21px; }
+  #badge .rank, #acts #park svg { display: none; }
+  #acts { flex-wrap: nowrap; gap: 4px; }
+  #acts button { padding-inline: 6px; font-size: 12px; }
+  #acts #sun { justify-content: center; }
 }
 
 

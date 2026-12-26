@@ -13,7 +13,9 @@ export function readRace(hash, courses) {
 
 export function raceLink(course, sled, ticks) {
   if (!Number.isInteger(ticks) || ticks < 1 || ticks > 999999) return null;
-  return home + '/ski#race=' + slug(course.name) + '.' + gear(sled) + '.' + ticks;
+  // Link previews don't see fragments. OpenToken resolves this public path
+  // back to the same #race= fragment before the game starts.
+  return home + '/ski/' + slug(course.name) + '-' + gear(sled) + '-' + ticks;
 }
 
 // Compare the tenths the two skiers actually see, including minute boundaries.
@@ -46,21 +48,17 @@ export function offerRace(course, sled, seconds, target) {
   const button = offer.querySelector('button');
   const manual = offer.querySelector('label');
   const field = offer.querySelector('input');
-  offer.querySelector('strong').textContent = target ? difference(ticks, target) : course.name;
-  offer.querySelector('span').textContent = target
-    ? 'Target ' + duration(target)
-    : (sled ? 'Sled' : 'Skis') + ' · ' + duration(ticks);
+  offer.querySelector('strong').textContent = course.name;
+  offer.querySelector('span').textContent = (sled ? 'Sled' : 'Skis') + ' · ' + duration(ticks);
   manual.hidden = true;
   field.value = link;
-  button.textContent = target ? 'Send my time' : 'Challenge a friend';
+  button.textContent = target ? 'Challenge back' : 'Challenge a friend';
   button.onclick = async () => {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try {
-        await navigator.share({
-          title: 'First Chair',
-          text: course.name + ' · ' + gear(sled) + ' · ' + duration(ticks),
-          url: link,
-        });
+        // A single URL lets Messages build a card from the actual race.
+        await navigator.share({url: link});
+        if (field.value === link) manual.hidden = true;
         notify('opentoken:share');
         return;
       } catch (error) {

@@ -1,5 +1,5 @@
 // A day on the hill: choosing a run, the race against Wren, points, falls, the chairlift, and the camera that follows.
-import {readRace, clock, tenths, duration, offerRace, playing} from './challenge.js';
+import {readRace, clock, tenths, duration, difference, offerRace, playing} from './challenge.js';
 import {T,U,R,cam,scene} from './core.js';import {M,snow,ground,normal,clamp,mix,sst,SIZE,surf,small} from './data.js';
 import {Ride,Course,Pilot,guide} from './ride.js';import {Figure,KIT,someone} from './skier.js';import * as fx from './fx.js';import * as trees from './trees.js';import * as built from './built.js';import * as rocks from './rocks.js';import * as places from './place.js';import * as terrain from './terrain.js';import * as post from './post.js';import {setSky,sky} from './sky.js';import * as talk from './voices.js';import * as audio from './audio.js';import * as big from './bigmap.js';import * as guy from './guy.js';import * as ui from './ui.js';import * as town from './walk.js';import * as trail from './trail.js';import * as live from './live.js';import {ranked,NAMED,row} from './popular.js';import {icon,DIFF,COLOR,mini,build as buildMap} from './map.js';
 const $=s=>document.querySelector(s),doc=document.documentElement,KEY='first-chair-1';export const g={mode:'load',courses:[],pick:0,paused:false,time:'auto',cam:0,t:0,clock:0,pts:0,mult:1};
@@ -55,6 +55,19 @@ export function setup() {
   runGrid=new Map();M.map.runs.forEach((r,i)=>{if(!r.n)return;for(let k=0;k<r.p.length;k+=2){const q=(r.p[k]>>5)+(r.p[k+1]>>5)*512;(runGrid.get(q)||runGrid.set(q,[]).get(q)).push([r.p[k],r.p[k+1],i])}});
   DOCK=$('#dock').getAttribute('aria-label')||'';SAY=$('#dock .say').innerHTML;gear(invite?.sled??!!kept.sled,true);for(const k of['skis','sled','switch'])$('#'+k).onclick=()=>{$('#'+k).blur();gear(k==='switch'?!you.sled:k==='sled')};
   choose(g.pick, true);
+  // Offer a short, guided run before a first race. Leave the saved gear
+  // preference alone and never divert someone following a challenge.
+  const easy = g.list.findIndex(c => c.name === 'Easy Street');
+  if (!invite && !kept.last && !kept.runs && easy >= 0) {
+    $('#quickRace').hidden = false;
+    $('#quickRace').onclick = () => {
+      if ($('#race').disabled || g.mode !== 'start') return;
+      gear(true, true);
+      choose(easy, true);
+      $('#list [aria-current=true]').scrollIntoView({block: 'nearest'});
+      begin(false);
+    };
+  }
   g.mode='start';overview(1);
   live.setup({g,pop,score,seat:town.seat,fallen:town.fallen,down(why,push){if(g.mode==='walk'){town.knock(push);pop('Down',why[0].toUpperCase()+why.slice(1),2,4)}else you.crash(why,push)},reach(x,z){if(g.mode==='ride')fig.plant(x*-you.f[2]+z*you.f[0]>0)}});
   {const e=$('#me');e.value=live.L.name;e.onchange=()=>{e.value=live.rename(e.value)};e.onkeydown=k=>{k.stopPropagation();if(k.key==='Enter'||k.key==='Escape')e.blur()}}$('#lift').onclick=()=>{$('#lift').blur();act.lift()};g.cam=kept.cam===1?1:0;$('#view').onclick=()=>{$('#view').blur();act.view()};$('#join').onclick=()=>{$('#join').blur();act.join()}}
@@ -62,12 +75,27 @@ const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r
 const step=d=>{let i=g.pick;for(let k=0;k<g.list.length;k++){i=(i+d+g.list.length)%g.list.length;if(!$(`#list [data-i="${i}"]`).hidden)break}choose(i)};
 export function choose(i,now){const n=g.list.length;g.pick=i=(i+n)%n;const c=g.course=g.list[i];document.querySelectorAll('#list button').forEach(e=>{const on=+e.dataset.i===i;e.setAttribute('aria-current',on);if(on&&!now)e.scrollIntoView({block:'nearest',behavior:'smooth'})});
   if(!$('#race').disabled)$('#race').textContent=raceLabel();
-  {const h=$('#sel h2');h.textContent=c.name;h.classList.remove('in');if(!now){void h.offsetWidth;h.classList.add('in')}const d=$('#badge');d.dataset.d=c.c.d;d.innerHTML=icon(c.c.d,14)+'<span></span>';d.lastChild.textContent=(DIFF[c.c.d]||'Run')+' · '+bumps(c);if(targetFor(c))d.lastChild.textContent='Friend challenge · '+d.lastChild.textContent;
-    else d.insertAdjacentHTML('beforeend',row(c.name)+`<span class="rank">${ranked(c.name)}</span>`)}$('#say').textContent=c.c.s||'';
-  if (!you) {
-    if (targetFor(c)) $('#badge span').textContent = (invite.sled ? 'Sled' : 'Skis') + ' · ' + raceLabel();
-    return;
+  const target = targetFor(c);
+  $('#start').classList.toggle('challenged', !!target);
+  const heading = $('#sel h2'), badge = $('#badge');
+  heading.textContent = c.name;
+  heading.classList.remove('in');
+  if (!now) {
+    void heading.offsetWidth;
+    heading.classList.add('in');
   }
+  badge.dataset.d = c.c.d;
+  badge.innerHTML = icon(c.c.d, 14) + '<span></span>';
+  const level = DIFF[c.c.d] || 'Run';
+  if (target) {
+    const gear = invite.sled ? 'Sled' : 'Skis';
+    badge.lastChild.textContent = you ? 'Friend challenge · ' + gear + ' · ' + level : gear + ' · ' + raceLabel();
+  } else {
+    badge.lastChild.textContent = level + ' · ' + bumps(c);
+    badge.insertAdjacentHTML('beforeend', row(c.name) + '<span class="rank">' + ranked(c.name) + '</span>');
+  }
+  $('#say').textContent = c.c.s || '';
+  if (!you) return;
   let st=0;for(let k=4;k<c.n;k++)st=Math.max(st,(c.y[k-4]-c.y[k])/(c.s[k]-c.s[k-4]||1));const b=kept.b[best(c)];$('#sums').innerHTML=ui.profile(c)+`<div class="fig4"><div><b>${mi(c.len)} mi</b><span>long</span></div><div><b>${ft(c.drop)} ft</b><span>down</span></div><div><b>${Math.round(Math.atan(st)*57.3)}°</b><span>steepest</span></div><div><b>${pace(c)}</b><span>average</span></div>${b?.t?`<div><b>${tm(b.t)}</b><span>your best</span></div>`:''}</div>`;sunny();light(time(c));
   // start: poised at the top, so that the picture has somebody in it
   place(you,c,HEAD(c),0);fig.hy=null;g.ov0=g.ov?{p:cp.clone(),t:ct.clone()}:null;g.ov=frameOf(c);g.ovt=now?1:0}
@@ -87,6 +115,7 @@ const HEAD=c=>Math.min(26,c.len*.05);
 function place(r,c,s,side){const a=c.at(s),yaw=Math.atan2(-a.dx,-a.dz);r.reset(a.x-a.dz*side,a.z+a.dx*side,yaw)}
 export function begin(solo,park=false){g.park=park;hadJump=false;blocked=heldAxis=0;TK.tap=TK.pop=false;const was=g.mode;if(g.pend&&was!=='start')solo=false;else g.pend=false;town.leave();audio.start();audio.resetImpacts();talk.hush();g.solo=!!solo;const c=g.course;kept.last=c.name;keep();doc.classList.remove('end');$('#end').hidden=true;place(you,c,HEAD(c),solo?0:-1.6);place(wren,c,HEAD(c),1.6);you.guided=!!you.sled&&!g.fly&&!park;const b=kept.b[best(c)]||{},pace=clamp(.52+.075*(b.w||0)-.05*Math.max(0,(b.l||0)-1),.42,1);wp=new Pilot(wren,c,{pace,max:9.5+15*pace,play:.45,wide:3.4,phase:1});g.pace=pace;
   playing();
+  $('#quickRace').hidden = true;
   g.target=g.solo?0:targetFor(c);
   fig.hy=wfig.hy=null;fig.R=wfig.R=null;Object.assign(g,{clock:0,pts:0,mult:1,chain:0,s:HEAD(c),falls:0,air:0,passes:0,done:false,wt:0,wd:false,turn:0,trail:null,trailT:0,gone:false,down:0,roam:false,treeT:0,bestAir:0,slow:1});for(const q of crowd)q.on=false;fx.wipeAll();
   if(park){
@@ -250,10 +279,31 @@ function teleport(x,z,by){if(Math.abs(ground(x,z)-1897.92)<.06){big.say('That is
   // beside somebody who is on the move: at his pace, and at once
   if(by){swoop=0;doc.classList.remove('drop');veil();if(Math.hypot(by.v[0],by.v[2])>2){you.reset(x,z,Math.atan2(-by.v[0],-by.v[2]));you.v=[by.v[0],0,by.v[2]]}else you.reset(you.p[0],you.p[2],Math.atan2(you.p[0]-by.to[0],you.p[2]-by.to[2]));g.wait=0;g.gone=true;fig.hy=null;chase(1,true)}}
 function rise(){talk.recovered(you.down.why,!g.solo&&wren,you);audio.recover();live.spare(1.8);const c=g.course,p=you.p;let x=p[0],z=p[2];for(let k=0;k<6;k++){let m=null;trees.around(x,z,1.7,(i,d)=>{if(!m||d<m[1])m=[i,d]});if(!m)break;const t=M.T,dx=x-t.x[m[0]],dz=z-t.z[m[0]],l=Math.hypot(dx,dz)||1;x+=dx/l*1.5+.1;z+=dz/l*1.5}let a=c.at(g.s+10),yaw=Math.atan2(-(a.x-x),-(a.z-z));if(g.roam){const n=normal(x,z,6);yaw=Math.atan2(-n[0],-n[2])}else if(g.off>120){a=c.at(g.s);x=a.x;z=a.z;yaw=Math.atan2(-a.dx,-a.dz)}const tp=you.top;you.reset(x,z,yaw);you.top=tp;you.v=[you.f[0]*2.5,0,you.f[2]*2.5];fig.R=null;fig.hy=null;g.down=0;fx.burst(you.p,[0,0,0],26,.6)}
-function finish(){if(!g.solo)talk.finish(!g.wd,()=>wren.p);g.done=true;g.endT=0;g.endSide=Math.random()<.5?-.5:.5;const c=g.course,b=kept.b[best(c)]=kept.b[best(c)]||{};g.won=!g.wd;g.old=b.t;const par=c.len/11;g.bonus=Math.max(0,Math.round((par-g.clock)*40/5)*5);g.pts+=g.bonus;if(g.won)b.w=(b.w||0)+1,b.l=0;else b.l=(b.l||0)+1;g.rec=!b.t||g.clock<b.t;if(g.rec)b.t=g.clock;g.recP=!(b.p>=g.pts);if(g.recP)b.p=g.pts;keep();audio.chime(2);
+function finish(){
+  if (!g.solo && !g.target) talk.finish(!g.wd, () => wren.p);
+  g.done=true;g.endT=0;g.endSide=Math.random()<.5?-.5:.5;const c=g.course,b=kept.b[best(c)]=kept.b[best(c)]||{};g.won=!g.wd;g.old=b.t;const par=c.len/11;g.bonus=Math.max(0,Math.round((par-g.clock)*40/5)*5);g.pts+=g.bonus;if(g.won)b.w=(b.w||0)+1,b.l=0;else b.l=(b.l||0)+1;g.rec=!b.t||g.clock<b.t;if(g.rec)b.t=g.clock;g.recP=!(b.p>=g.pts);if(g.recP)b.p=g.pts;keep();audio.chime(2);
   // Wren still has some way to go: how long it takes at this pace
   if(!g.wd)g.wt=g.clock+Math.max(.1,(c.end-wp.s)/Math.max(6,wren.speed))}
-function show(){const e=$('#end'),d=Math.abs(g.wt-g.clock);e.querySelector('h2').textContent=g.won?'You beat Wren':'Wren got there first';ui.podium(g.won);e.querySelector('.by').textContent=d<.05?you.sled?'by a runner':'by a ski tip':`by ${d.toFixed(1)} seconds`;const S=[[tm(g.clock),g.rec?(g.old?'Your best time yet':'Time'):`Time, best ${tm(kept.b[best(g.course)].t)}`],[g.pts.toLocaleString('en-US'),g.bonus?`Points, ${g.bonus} for time`:'Points'],[Math.round(mph(you.top))+' mph','Top speed'],[ft(g.course.drop)+' ft','Vertical'],[g.bestAir.toFixed(1)+' s','Longest air'],[String(g.falls),g.falls===1?'Fall':'Falls']];const l=e.querySelector('dl');l.replaceChildren(...S.map(([a,b])=>{const v=document.createElement('div'),x=document.createElement('dd'),y=document.createElement('dt');x.textContent=a;y.textContent=b;v.append(x,y);if(/^Your best/.test(b))v.className='best';return v}));const go=e.querySelector('.go');go.innerHTML='<button type="button">Race again <kbd>space</kbd></button><button type="button">Ride the lift <kbd>L</kbd></button><button type="button">New run <kbd>N</kbd></button>';[act.start,act.lift,toStart].forEach((f,i)=>go.children[i].onclick=()=>{go.children[i].blur();f()});offerRace(g.course,you.sled,g.clock,g.target);e.hidden=false;doc.classList.add('end')}
+function show(){
+  const e = $('#end'), title = e.querySelector('h2'), by = e.querySelector('.by');
+  // A friend challenge compares the two finish times, independently of Wren.
+  $('#podium').hidden = !!g.target;
+  if (g.target) {
+    const ticks = tenths(g.clock);
+    title.textContent = difference(ticks, g.target);
+    by.textContent = 'You ' + duration(ticks) + ' · Target ' + duration(g.target);
+  } else {
+    const d = Math.abs(g.wt - g.clock);
+    title.textContent = g.won ? 'You beat Wren' : 'Wren got there first';
+    ui.podium(g.won);
+    by.textContent = d < .05 ? you.sled ? 'by a runner' : 'by a ski tip' : 'by ' + d.toFixed(1) + ' seconds';
+  }
+  const S=[[tm(g.clock),g.rec?(g.old?'Your best time yet':'Time'):`Time, best ${tm(kept.b[best(g.course)].t)}`],[g.pts.toLocaleString('en-US'),g.bonus?`Points, ${g.bonus} for time`:'Points'],[Math.round(mph(you.top))+' mph','Top speed'],[ft(g.course.drop)+' ft','Vertical'],[g.bestAir.toFixed(1)+' s','Longest air'],[String(g.falls),g.falls===1?'Fall':'Falls']];const l=e.querySelector('dl');l.replaceChildren(...S.map(([a,b])=>{const v=document.createElement('div'),x=document.createElement('dd'),y=document.createElement('dt');x.textContent=a;y.textContent=b;v.append(x,y);if(/^Your best/.test(b))v.className='best';return v}));const go=e.querySelector('.go');go.innerHTML='<button type="button">Race again <kbd>space</kbd></button><button type="button">Ride the lift <kbd>L</kbd></button><button type="button">New run <kbd>N</kbd></button>';[act.start,act.lift,toStart].forEach((f,i)=>go.children[i].onclick=()=>{go.children[i].blur();f()});
+  offerRace(g.course, you.sled, g.clock, g.target);
+  e.hidden = false;
+  e.querySelector('.card').scrollTop = 0;
+  doc.classList.add('end');
+}
 function lift(dt){const L=g.lift,l=L.l,far=l.len-6;L.v+=(clamp(Math.min(L.s*.5+3,(far-L.s)*.4+2),2,24)-L.v)*Math.min(1,dt*1.5);L.s+=L.v*dt;const at=s=>l.up>0?s:l.len-s,a=[0,0,0],b=[0,0,0];built.seat(l,at(L.s),a);built.seat(l,at(Math.min(far,L.s+70)),b);cam.position.set(a[0],a[1]-(l.kind==='gondola'?2.2:3.5),a[2]);const back=g.look2||0;ct.set(b[0]+Math.sin(g.t*.17)*26*1,b[1]-9,b[2]+Math.cos(g.t*.13)*26);cam.up.set(0,1,0);cam.lookAt(ct);cam.fov=66;cp.copy(cam.position);you.p=[a[0],ground(a[0],a[2]),a[2]];others(dt);
   if(L.s>=far-1){const x=l.top.x,z=l.top.z;let best=null,bd=1e9;for(const c of g.list){const q=c.near(x,z,null);if(c.len-q.s<350)continue;const d=Math.abs(q.d)+q.s*.08+(c.c.f?0:25);if(d<bd){bd=d;best=[c,q.s]}}g.course=best[0];g.pick=g.list.indexOf(best[0]);begin(true);g.wait=.4;const a=best[0].at(best[1]+6);you.reset(a.x,a.z,Math.atan2(-a.dx,-a.dz));g.s=best[1];fig.show(true);chase(1,true);tip(`Top of ${l.name}. <kbd>N</kbd> trail map`,4)}}
 // ---------- the camera

@@ -13,13 +13,16 @@ test('every run and both kinds of gear make a unique link, independent of menu o
   for (const course of runs) for (const sled of [true, false]) {
     const link = raceLink(course, sled, 476);
     const url = new URL(link);
-    assert.equal(url.origin + url.pathname, 'https://opentoken2.vercel.app/ski');
+    assert.equal(url.origin, 'https://opentoken2.vercel.app');
     assert.equal(url.search, '');
-    assert.deepEqual(readRace(url.hash, sorted), {course, sled, ticks: 476});
+    assert.equal(url.hash, '');
+    const [, trail, gear, time] = /^\/ski\/([a-z0-9-]+)-(skis|sled)-([1-9]\d*)$/.exec(url.pathname);
+    const oldLink = '#race=' + [trail, gear, time].join('.');
+    assert.deepEqual(readRace(oldLink, sorted), {course, sled, ticks: 476});
     links.add(link);
   }
   assert.equal(links.size, 2 * courses.length);
-  assert.ok(links.has('https://opentoken2.vercel.app/ski#race=gunbarrel.skis.476'));
+  assert.ok(links.has('https://opentoken2.vercel.app/ski/gunbarrel-skis-476'));
 });
 
 test('a link can supply only a known course, skis or sled and a positive target in tenths', () => {
