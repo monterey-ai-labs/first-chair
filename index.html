@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>First Chair</title>
-<meta name="claude:search" content="First Chair, a playable 3D downhill skiing game on a true-scale copy of Heavenly at Lake Tahoe. Race a rival, or pick up the little skier and drop him anywhere on 130 real runs built from survey elevation, lift and trail data. Runs in the browser with WebGL. Also called: ski game, Heavenly ski simulator.">
+<meta name="claude:search" content="First Chair, a playable 3D downhill skiing and sledding game on a true-scale copy of Heavenly at Lake Tahoe. Race a rival, or pick up the little skier and drop him anywhere on 130 real runs built from survey elevation, lift and trail data. Runs in the browser with WebGL. Also called: ski game, Heavenly ski simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head>
 <body>
@@ -15,19 +15,27 @@
   <div id="dial" data-z="0"><svg viewBox="0 0 160 160" aria-hidden="true"><path class="bg" pathLength="100" d="M33 127A66 66 0 1 1 127 127"/><path class="fg" pathLength="100" d="M33 127A66 66 0 1 1 127 127"/></svg><div id="speed"><b>0</b><span>mph</span></div><i id="alt"></i></div>
   <div id="pts"><em></em><b>0</b><span>points</span></div>
   <div id="tip"></div>
+  <div id="airbox" hidden><div><b id="airname"></b><span id="aircue"></span></div><i><i id="airmeter"></i></i></div>
   <div id="tags" aria-hidden="true"></div>
 </div>
-<div id="touch" hidden><div id="stick"></div><button class="map" type="button">Map</button><button data-k="brake">Brake</button><button data-k="tuck">Tuck</button><button data-k="jump">Jump</button></div>
-<div id="quick"><p id="who"></p><button id="lift" type="button"><kbd>L</kbd><span>Ride a lift</span></button><button id="view" type="button"><kbd>V</kbd><span>First person</span></button><button id="join" type="button" hidden><kbd>J</kbd><span></span></button></div>
+<div id="touch" hidden><div id="stick"></div><button class="map" type="button">Map</button><button data-k="brake"><span>Brake</span><span>Back</span></button><button data-k="tuck"><span>Tuck</span><span>Front</span></button><button data-k="jump"><span>Jump</span><span>Cross</span></button><button data-k="grab">Grab</button></div>
+<div id="quick"><p id="who"></p><button id="lift" type="button"><kbd>L</kbd><span>Ride a lift</span></button><button id="view" type="button"><kbd>V</kbd><span>First person</span></button><button id="tricks" type="button"><kbd>?</kbd><span>Trick guide</span></button><button type="button" id="quickCross" hidden><kbd>X</kbd>Cross skis</button><button id="switch" type="button" hidden><kbd>B</kbd><span>Switch to sled</span></button><button id="join" type="button" hidden><kbd>J</kbd><span></span></button></div>
 <section id="end" hidden><div class="card"><div class="top"><div><h2></h2><p class="by"></p></div><div id="podium" aria-hidden="true"></div></div><dl></dl><p class="go"></p></div></section>
 <div id="big" hidden><canvas id="bigc"></canvas><button id="here" type="button" aria-label="You. Drag to move yourself" hidden><canvas></canvas></button><div id="bigtag" hidden></div><p id="bigsay" role="status"></p><button id="bigx" type="button">Back <kbd>M</kbd></button><div id="bigbar"><button id="bigl" type="button" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2.300 5.200M5 6v6h6"/></svg></button><button id="bigr" type="button" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 0-2.300 5.200M19 6v6h-6"/></svg></button><button id="bigin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="bigout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></div>
 <div id="hold" hidden><div class="card"><h2>Paused</h2><div class="acts"><button data-a="go" class="main" type="button">Keep skiing <kbd>space</kbd></button><button data-a="again" type="button">Start over <kbd>R</kbd></button><button data-a="map" type="button">Drop in somewhere <kbd>M</kbd></button><button data-a="runs" type="button">Pick another run <kbd>N</kbd></button></div>
-  <p class="keys"><span><kbd>←</kbd><kbd>→</kbd> turn</span><span><kbd>↑</kbd> tuck</span><span><kbd>↓</kbd> brake</span><span><kbd>space</kbd> jump</span><span><kbd>G</kbd> grab</span><span><kbd>X</kbd> backwards</span><span><kbd>V</kbd> view</span><span><kbd>L</kbd> ride a lift</span><span><kbd>J</kbd> join a skier</span><span><kbd>F</kbd> shove</span><span><kbd>T</kbd> time of day</span><span><kbd>U</kbd> sound</span></p></div></div>
+  <section id="guide"><h3>Air tricks</h3>
+  <p class="keyboard">Hold Space to crouch. Pick a direction as you release it or while you’re airborne.</p>
+  <p class="finger">Hold Jump and let go. Swipe on the left as you lift off. Jump becomes Cross in the air. Hold it or Grab with your other thumb.</p>
+  <div class="moves"><span>← → &nbsp; Spin</span><span>↑ ↓ &nbsp; Front / backflip</span><span>↖ ↗ &nbsp; Misty</span><span>↙ ↘ &nbsp; Cork</span><span class="keyboard">X &nbsp; Cross skis</span><span class="keyboard">G / Q &nbsp; Grab right / left</span></div>
+  <p>Tap for one move or hold to keep rotating. Let go before landing to line up your skis.</p>
+  <p class="pad">Controller &nbsp; A / ✕ jumps and crosses skis in the air. Use the stick to rotate and the bumpers to grab.</p></section>
+  <p class="keys"><span><kbd>←</kbd><kbd>→</kbd> turn</span><span><kbd>↑</kbd> tuck</span><span><kbd>↓</kbd> brake</span><span><kbd>space</kbd> jump</span><span class="skiing"><kbd>X</kbd> backwards</span><span><kbd>B</kbd> skis or sled</span><span><kbd>V</kbd> view</span><span><kbd>L</kbd> ride a lift</span><span><kbd>J</kbd> join a skier</span><span><kbd>F</kbd> shove</span><span><kbd>T</kbd> time of day</span><span><kbd>U</kbd> sound</span></p></div></div>
 <main id="start">
   <header><div><h1>First Chair</h1><p>Heavenly, Lake Tahoe</p><label for="me">Skiing as <input id="me" maxlength="16" autocomplete="off" spellcheck="false"></label><p id="whos" role="status"></p></div></header>
   <nav id="picks" aria-label="Runs"><div id="sift" role="group" aria-label="Show runs"></div><div id="list"></div></nav>
   <section id="sel"><div id="badge"></div><h2></h2><p id="say"></p><div id="sums"></div>
-    <div id="acts"><button id="race" type="button" disabled>Loading</button><button id="free" type="button">Ski it alone</button><button id="sun" type="button" aria-label="Time of day"></button></div>
+    <div id="gear" role="group" aria-label="Skis or sled"><button type="button" id="skis" aria-pressed="true">Skis</button><button type="button" id="sled" aria-pressed="false">Sled</button></div>
+    <div id="acts"><button id="race" type="button" disabled>Loading</button><button id="free" type="button">Ski it alone</button><button id="park" type="button" disabled><svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16Q9 15 13 10V16H2M9 8Q15 1 22 5M18 1L22 5L17 7"/></svg>Trick park</button><button id="sun"  type="button" aria-label="Time of day"></button></div>
     <p id="keys"></p></section>
   <small id="src">Fan-made, not affiliated with Heavenly or Vail Resorts. Elevation and imagery: USGS. Runs and lifts: © OpenStreetMap contributors. Trees: USGS laser scans, USDA NAIP, and modified Copernicus Sentinel data 2020–2026. Some voices: ElevenLabs.</small>
 </main>

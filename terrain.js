@@ -1,3 +1,4 @@
+import {dye} from './park.js';
 // The mountain and everything around it, 65 km across, as one surface: squares that halve toward the eye, down to 12 cm of snow.
 import {T,U,R,mat,tex,pass,blit,target,scene,cam} from './core.js';
 import {NOISE,GROUND,LIGHT,SNOW,hOf,oOf} from './glsl.js';
@@ -50,6 +51,7 @@ void main(){vec3 v=camPos-wp;float d=length(v);v/=d;vec2 p=wp.xz;float in_=insid
     if(snowy<1.)col=mix(lit(bare,ng,v,.95,.03,sha,1.,0.)+col*.0,col,snowy);
     if(forest>.003){float t=mix(vnoise(p*.19)*.45+vnoise(p*.052)*.55,vnoise(p*.031)*.5+vnoise(p*.085)*.5,smoothstep(3500.,8000.,d));vec3 fn=normalize(vec3(ng.x+(t-.5)*1.,ng.y*.9,ng.z+(vnoise(p*.31+3.)-.5)*1.));vec3 fa=mix(vec3(.010,.019,.013),vec3(.030,.044,.028),t);vec3 fc=fa/PI*sunCol*sha*clamp(dot(fn,sunDir)*.7+.3,0.,1.)*1.2+fa*amb(vec3(0,1,0));fc=mix(fc,col,.04+.10*t);col=mix(col,fc,clamp(forest*1.15,0.,.95)*smoothstep(.28,.78,forest+(t-.3)*.75));}
   }
+  ${dye}
   o=vec4(air(col,wp),1.);}`;
 let mesh,inst,buf,uK={value:Q.K},uF={value:Q.treeFar},rtSun,mSun,uSun;
 export function build(){

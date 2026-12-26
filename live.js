@@ -22,23 +22,27 @@ function heard(m){if(m.t==='you'){L.id=m.id;L.on=true;tries=0;last='';for(const 
 function join(p){if(people.has(p.id))drop(p.id);const tag=document.createElement('span');tag.textContent=p.name;tag.hidden=true;box.append(tag);const q={id:p.id,name:p.name,look:p.look,dot:colour(p.look),tag,s:null,age:0,mode:OUT,r:new Ride(100,100,0),f:null,b:null,w:new fx.Wake(),hitT:0,fake:0,away:0,d:1e9,seen:false};q.r.quick=true;people.set(p.id,q);if(p.s)news(q,p.s)}
 function drop(id){const q=people.get(id);if(!q)return;people.delete(id);q.tag.remove();for(const f of[q.f,q.b])if(f){f.show(false);for(const m of[f.mesh,f.sh]){m.removeFromParent();m.material.dispose()}}}
 // what a message says: [x,y,z, vx,vy,vz, yaw, steer,tuck,skid,slip,g, flags, mode, tip]
-function news(q,s){const old=q.s,m=s[13],from=q.mode;q.s=s;q.age=0;q.mode=m;q.foot=m===DOWN&&(from===WALK||from===DOWN&&q.foot);if(m===DOWN&&from!==DOWN){if(g.t<(q.mine||0)){q.mine=0;K.pop('You took out '+q.name,'+150 points',2,3);K.score(150)}}
+function news(q,s){const old=q.s,m=s[13],from=q.mode;q.s=s;q.sled=Math.abs(s[6])>3.1417;q.age=0;q.mode=m;q.foot=m===DOWN&&(from===WALK||from===DOWN&&q.foot);if(m===DOWN&&from!==DOWN){if(g.t<(q.mine||0)){q.mine=0;K.pop('You took out '+q.name,'+150 points',2,3);K.score(150)}}
   if(!old||(from!==m&&(from>=CHAIR||m>=CHAIR))||Math.hypot(s[0]-q.r.p[0],s[2]-q.r.p[2])>30)jump(q)}
 function jump(q){const s=q.s,r=q.r;r.reset(s[0],s[2],s[6]);r.p[1]=s[1];r.v=[s[3],s[4],s[5]];r.y=null;if(q.f){q.f.hy=null;q.f.R=null}q.w.l=[null,null]}
 // ---------- what the others are told about me
-const n2=v=>Math.round(v*100)/100,n3=v=>Math.round(v*1000)/1000;
+// two things more than the message was made for, so that the hill's server and older versions of the game need not know. on the sled, the way
+// he faces is sent a whole turn off. in a trick (in the air and yet 'about to jump') the turn's own numbers carry the trick: steer: skis crossed,
+// its sign the hand that grabs, tuck: how small he makes himself, slip: how far round the flip is, g: how fast it goes
+const TAU=2*Math.PI,facing=(y,sled)=>sled?y>0?y-TAU:y+TAU:y,n2=v=>Math.round(v*100)/100,n3=v=>Math.round(v*1000)/1000;
 function mine(){const y=g.you,c=(v,m)=>clamp(v,-m,m);let mode=OUT;if(g.paused||document.hidden)mode=g.mode==='start'||g.mode==='load'?OUT:AWAY;else if(g.mode==='ride'||g.mode==='end')mode=y.down?DOWN:SKI;else if(g.mode==='arrive')mode=CHAIR;else if(g.mode==='walk')mode=K.fallen()?DOWN:WALK;else if(g.mode==='lift')mode=AWAY;
-  const p=y.p,now=clock;let v=[y.v[0],y.air?y.v[1]:y.vyS,y.v[2]],yaw=y.yaw,slip=y.slip;if(mode===CHAIR||mode===WALK){v=was&&was.mode===mode&&now>was.t?[0,1,2].map(i=>(p[i]-was.p[i])/(now-was.t)):[0,0,0];if(mode===CHAIR)slip=K.seat();else yaw=folk.me.yaw||0}
-  was={mode,t:now,p:[...p]};const fl=(y.air?1:0)|(y.bk?2:0)|(y.grab&&y.air?4:0)|(y.charge>.1?8:0)|(y.brake>.3?16:0)|(clock<L.safe?32:0);
-  return[n2(clamp(p[0],0,SIZE)),n2(clamp(p[1]+(mode===CHAIR?.4:0),0,5000)),n2(clamp(p[2],0,SIZE)),...v.map(a=>n2(c(a||0,60))),n3(wrap(yaw)),n2(c(y.steer,1)),n2(clamp(y.tuck,0,1)),n2(clamp(y.skid,0,1)),n2(c(slip||0,60)),n2(c(y.g,3)),fl,mode,n2(c(y.tip,4))]}
+  const p=y.p,now=clock,k=mode===SKI&&y.air&&!y.sled&&y.trick||null;let v=[y.v[0],y.air?y.v[1]:y.vyS,y.v[2]],yaw=y.yaw,slip=y.slip;if(mode===CHAIR||mode===WALK){v=was&&was.mode===mode&&now>was.t?[0,1,2].map(i=>(p[i]-was.p[i])/(now-was.t)):[0,0,0];if(mode===CHAIR)slip=K.seat();else yaw=folk.me.yaw||0}
+  was={mode,t:now,p:[...p]};const fl=(y.air?1:0)|(y.bk?2:0)|(y.grab&&y.air?4:0)|(y.charge>.1||k?8:0)|(y.brake>.3?16:0)|(clock<L.safe?32:0);
+  return[n2(clamp(p[0],0,SIZE)),n2(clamp(p[1]+(mode===CHAIR?.4:0),0,5000)),n2(clamp(p[2],0,SIZE)),...v.map(a=>n2(c(a||0,60))),n3(facing(wrap(yaw),y.sled&&mode<WALK)),n2(k?clamp(k.cross,0,1)*(k.grip||1):c(y.steer,1)),n2(clamp(k?k.tuck:y.tuck,0,1)),n2(clamp(y.skid,0,1)),n2(c(k?k.pitch:slip||0,60)),n2(c(k?k.torque/4:y.g,3)),fl,mode,n2(c(y.tip,4))]}
 function tell(){if(!L.on)return;const gap=clock-sent;if(gap<.078)return;const s=mine(),m=s[13],moving=m<AWAY&&Math.hypot(s[3],s[4],s[5])>.15,k=s.join();if(k===last?gap<20:!moving&&m===Number(last.split(',')[13])&&gap<.3)return;sent=clock;last=k;say({t:'s',s})}
 // ---------- drawing them
 function body(q){if(!q.f){q.f=new Figure(kitOf(q.look),1);q.f.show(false)}return q.f}
 function walker(q){if(!q.b){const k=kitOf(q.look);q.b=new Person({c0:k[0],c1:k[1],c2:k[2],c3:k[3],skin:[.52,.355,.265],hair:[.075,.040,.020],stub:.2,size:1,seed:q.look*3+1,wear:['helmet','up','face','gaiter'],f:false})}return q.b}
 const off=q=>{q.seen=false;q.f?.show(false);q.b?.show(false);q.tag.hidden=true};
-function move(q,dt){const s=q.s,r=q.r;q.age+=dt;const a=Math.min(.45,q.age+.07),air=s[12]&1,m=q.mode,e=1-Math.exp(-dt*9),f=1-Math.exp(-dt*14);const live=q.age<.6?1:0;
+function move(q,dt){let s=q.s;const r=q.r;q.age+=dt;const a=Math.min(.45,q.age+.07),air=s[12]&1,m=q.mode,e=1-Math.exp(-dt*9),f=1-Math.exp(-dt*14);const live=q.age<.6?1:0;
   for(const i of[0,1,2]){const to=s[i]+s[i+3]*a-(i===1&&air?4.9*a*a:0);r.p[i]+=s[i+3]*dt*live;r.p[i]+=(to-r.p[i])*e;r.v[i]=s[i+3]*live}
-  r.yaw=wrap(r.yaw+wrap(s[6]-r.yaw)*f);const go=(k,v)=>{r[k]+=(v-r[k])*f};go('steer',s[7]);r.own=Math.min(1,Math.max(Math.abs(r.steer)/.25,(r.brake||0)*2));go('tuck',s[8]);go('skid',s[9]);go('slip',s[10]);go('g',s[11]);go('tip',s[14]);go('charge',s[12]&8?1:0);go('brake',s[12]&16?1:0);r.bk=!!(s[12]&2);r.grab=!!(s[12]&4);r.t+=dt;
+  r.yaw=wrap(r.yaw+wrap(s[6]-r.yaw)*f);const go=(k,v)=>{r[k]+=(v-r[k])*f};const trick=air&&s[12]&8&&!q.sled;if(trick){const k=r.trick||(r.trick={pitch:0,cross:0,tuck:0,grab:0,twist:0,roll:0,grip:1,left:1,course:Math.atan2(-s[3],-s[5])}),z=(n,v)=>{k[n]+=(v-k[n])*f};k.pitch+=s[11]*4*dt*live;z('pitch',s[10]+s[11]*4*a*live);z('cross',Math.abs(s[7]));z('tuck',s[8]);z('grab',s[12]&4?1:0);if(s[7])k.grip=Math.sign(s[7]);s=[...s];s[7]=s[8]=s[10]=s[11]=0}else r.trick=null;
+  r.sled=q.sled;go('steer',s[7]);r.own=Math.min(1,Math.max(Math.abs(r.steer)/.25,(r.brake||0)*2));go('tuck',s[8]);go('skid',s[9]);go('slip',s[10]);go('g',s[11]);go('tip',s[14]);go('charge',s[12]&8&&!trick?1:0);go('brake',s[12]&16?1:0);r.bk=!!(s[12]&2);r.grab=!!(s[12]&4);r.t+=dt;
   r.airT=air?(r.air?r.airT+dt:0):0;r.air=!!air}
 function ski(q,dt,d){const r=q.r,f=body(q);if(!f.P.pelvis){r.n=r.sl(r.p[0],r.p[2]);r.down=null;f.pose(r,dt)}
   if(q.mode===DOWN||q.fake>0){q.fake-=dt;if(!f.R){f.tumble(r,q.push||[0,1.2,0]);q.push=null;fx.burst(r.p,r.v,24,.8)}if(q.mode===DOWN&&q.age<.6)f.R.drift(r.p,dt);f.fall(dt);f.show(true);f.sh.visible=d<150;return}
@@ -46,7 +50,7 @@ function ski(q,dt,d){const r=q.r,f=body(q);if(!f.P.pelvis){r.n=r.sl(r.p[0],r.p[2
   const x=r.p[0],z=r.p[2];r.rocks=rocks.near(x,z,1.2,r.rocks||[]);const n=r.n=r.sl(x,z),h=yaw2(r.yaw),k=h[0]*n[0]+h[2]*n[2],l=Math.hypot(h[0]-n[0]*k,n[1]*k,h[2]-n[2]*k)||1;r.f=[(h[0]-n[0]*k)/l,-n[1]*k/l,(h[2]-n[2]*k)/l];const y=r.lie(x,z);if(!r.air||r.p[1]<y)r.p[1]=y;
   r.vyS+=(clamp(((r.p[1]-(r.y??r.p[1]))/dt),-40,40)-r.vyS)*(1-Math.exp(-dt*13));r.y=r.p[1];const o=1-sst(.25,.6,Math.max(surf(x,z,0),surf(x,z,1))),sp=r.speed;r.powder+=(o-r.powder)*(1-Math.exp(-dt*2));r.deep=o*(1-.65*sst(6,22,sp));r.cv=Math.abs(r.g)*(1-r.skid);
   f.pose(r,dt);if(d<110)q.w.run(r,f.P,dt,d<60?.45:0);f.show(true);f.sh.visible=d<150}
-function sit(q,dt,d){const r=q.r,f=body(q);hold(f,{p:r.p,yaw:r.yaw,sit:.001,kind:'chair',skis:true,hands:['lap','lap'],tips:0,bend:.02,look:null},dt);f.R=null;f.hy=null;f.show(true);f.sh.visible=d<150}
+function sit(q,dt,d){const r=q.r,f=body(q);f.equip(q.sled?3:0);hold(f,{p:r.p,yaw:r.yaw,sit:.001,kind:'chair',skis:!q.sled,hands:['lap','lap'],tips:0,bend:.02,look:null},dt);f.R=null;f.hy=null;f.show(true);f.sh.visible=d<150}
 function stroll(q,dt,d){if(!loaded())return;const r=q.r,b=walker(q),x=r.p[0],z=r.p[2],rm=place.roomAt(x,z),fl=(X,Z)=>place.floorAt(X,Z)??rocks.over(X,Z,r.p[1]);r.p[1]=fl(x,z);if(q.fake>0){q.fake-=dt;if(!b.R)b.tumble({v:[...r.v]},q.push||[0,.5,0],{floor:fl});b.fall(dt)}else{if(b.R){b.R=null;b.a={}}hold(b,{p:r.p,yaw:r.yaw,v:Math.hypot(r.v[0],r.v[2]),sit:0,hands:['down','down'],rest:'down',floor:fl},dt)}const u=b.u.room.value;u.x=rm?1:0;if(rm){u.y=folk.light(rm,r.p);u.z=.42}b.face(dt,0);b.lod(d);b.show(true)}
 // is a hill in the way of seeing him?
 const seen=p=>{const c=cam.position;for(let i=1;i<9;i++){const f=i/9;if(ground(clamp(mix(c.x,p[0],f),3,SIZE-3),clamp(mix(c.z,p[2],f),3,SIZE-3))>mix(c.y,p[1]+1.5,f)+.5)return false}return true};

@@ -32,7 +32,7 @@ function body(f,q){const P={},bone=[],raw=[],B=(n,a,b,s)=>bone.push([n,a,b,s]),p
 // ---------- into the world: turned about himself, swung from the hand, and so that the sun comes over your left shoulder
 let mOut,A=0;const cam=new T.PerspectiveCamera(16,1,1,60),stage=new T.Scene(),was=new T.Vector3(),wasF=new T.Vector3(),cc=new T.Color(),mid=new T.Vector3();
 const NAMES=['pelvis','spine','chest','head','uarmR','farmR','handR','uarmL','farmL','handL','thighR','shinR','footR','thighL','shinL','footL'];
-function dress(f,q){const{bone,raw}=body(f,q),cy=Math.cos(q.yaw||0),sy=Math.sin(q.yaw||0),cp=Math.cos(q.ph||0),sp=Math.sin(q.ph||0),ct=Math.cos(q.th||0),st=Math.sin(q.th||0),ca=Math.cos(A),sa=Math.sin(A);
+function dress(f,q){if(q.sled){f.pose({sled:true,p:add(AT,[0,-D+.018,0]),yaw:A+(q.yaw||0)-.92,n:[0,1,0],t:q.t||0,steer:.1*Math.sin((q.t||0)*2),tuck:.02,speed:0},1/30);return}f.equip(0);const{bone,raw}=body(f,q),cy=Math.cos(q.yaw||0),sy=Math.sin(q.yaw||0),cp=Math.cos(q.ph||0),sp=Math.sin(q.ph||0),ct=Math.cos(q.th||0),st=Math.sin(q.th||0),ca=Math.cos(A),sa=Math.sin(A);
   const v=([x,y,z])=>{[x,z]=[x*cy+z*sy,z*cy-x*sy];[y,z]=[y*cp-z*sp,y*sp+z*cp];[x,y]=[x*ct-y*st,x*st+y*ct];return[x*ca+z*sa,y,z*ca-x*sa]},p=a=>add(AT,v(a));
   for(const[n,a,b,s]of bone)f.bone(n,p(a),p(b),v(s));for(const[i,o,x,y,z]of raw)f.put(i,p(o),[v(x),v(y),v(z)]);
   // a slightly larger head reads better at this size

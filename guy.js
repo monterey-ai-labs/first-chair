@@ -22,10 +22,10 @@ function move(X,Y,dt){const vx=(X-x)/dt/S,vy=(Y-y)/dt/S,cap=60,ax=clamp((vx-v.x)
   q.th=clamp(q.th,-1.15,1.15);q.ph=clamp(q.ph,-.8,.8);const wild=clamp(Math.abs(v.th)*.22+Math.hypot(v.x,v.y)*.035,0,1);q.kick+=(Math.max(.10,wild)-q.kick)*(1-Math.exp(-dt*5));q.lx=clamp(-q.th*.5+Math.sin(q.t*.9)*.18,-.6,.6);q.ly=-.28}
 function tick(now){requestAnimationFrame(tick);const dt=clamp((now-last)/1000,.004,.033);last=now;n++;q.t+=dt;
   if(mode==='held'){move(px,touch?py-DROP-30:py,dt);hooks.over(...feet(),dt)}else if(flight){const f=flight;f.t+=dt;const k=Math.min(1,f.t/f.d);f.f(k,dt);if(k>=1){flight=null;f.end()}}
-  if(mode!=='home'){mini.draw(el,fig,q,{w:W,h:H,s:S,at:AT});el.style.transform=`translate(${x-PX}px,${y-PY}px)`;return}
+  if(mode!=='home'){q.sled=document.documentElement.classList.contains('sled');mini.draw(el,fig,q,{w:W,h:H,s:S,at:AT});el.style.transform=`translate(${x-PX}px,${y-PY}px)`;return}
   // standing in his corner: he breathes, looks about, and waves when you come near
-  const early=!!$('#load');if(n%2&&!early||!early&&!dock.getClientRects().length)return;const t=q.t,near=dock.matches(':hover,:focus-visible');wave+=((near||t%11<1.7&&t>3?1:0)-wave)*.12;look+=((near?0:Math.sin(t*.43)*.5+Math.sin(t*.19)*.3)-look)*.05;
-  if(mini.draw(him,idle,{pose:'stand',t,yaw:.42,wave,lx:look+.35,ly:.03,sway:Math.sin(t*.8)*.05,crouch:.12+.10*Math.sin(t*1.7)*(near?1.6:.3)},{w:124,h:140,s:62,at:[0,-1.17],up:.20,wait:early})&&!here.hidden)twin()}
+  const sled=q.sled=document.documentElement.classList.contains('sled'),early=!!$('#load');if(n%2&&!early||!early&&!dock.getClientRects().length)return;const t=q.t,near=dock.matches(':hover,:focus-visible');wave+=((near||t%11<1.7&&t>3?1:0)-wave)*.12;look+=((near?0:Math.sin(t*.43)*.5+Math.sin(t*.19)*.3)-look)*.05;
+  if(mini.draw(him,idle,{sled,pose:'stand',t,yaw:.42,wave,lx:look+.35,ly:.03,sway:Math.sin(t*.8)*.05,crouch:.12+.10*Math.sin(t*1.7)*(near?1.6:.3)},{w:124,h:140,s:sled?74:62,at:[0,sled?-1.4:-1.17],up:sled?.27:.20,wait:early})&&!here.hidden)twin()}
 const twin=()=>{if(here.width!==him.width){here.width=him.width;here.height=him.height}const c=here.getContext('2d');c.clearRect(0,0,here.width,here.height);c.drawImage(him,0,0)};
 export function pick(e){if(mode!=='home'||e.button)return;e.preventDefault();e.stopPropagation();pid=e.pointerId;touch=e.pointerType==='touch';px=x0=e.clientX;py=y0=e.clientY;x=px;y=touch?py-DROP-30:py;far=0;calmDown();q.pose='hang';q.kick=1;v.th=1.2;set('held');hooks.lift()}
 /** He jumps from his corner to a place you clicked. */
