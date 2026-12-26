@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>First Chair</title>
+<meta name="claude:search" content="First Chair, a playable 3D downhill skiing game on a true-scale copy of Heavenly at Lake Tahoe. Race a rival, or pick up the little skier and drop him anywhere on 130 real runs built from survey elevation, lift and trail data. Runs in the browser with WebGL. Also called: ski game, Heavenly ski simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="c"></canvas><canvas id="lines" aria-hidden="true"></canvas>
+<div id="hud">
+  <div id="clock"><b>0.0</b><span></span></div>
+  <div id="track" hidden><i></i><span class="wr"></span><span class="me"></span><svg class="flag" viewBox="0 0 24 28" aria-hidden="true"><path d="M4 2v25" stroke="#14243c" stroke-width="3" stroke-linecap="round"/><path d="M5 3h17v13H5z" fill="#fff"/><path d="M5 3h5.700v4.300H5zM16.300 3H22v4.300h-5.700zM10.700 7.300h5.600v4.400h-5.600zM5 11.700h5.700V16H5zM16.300 11.700H22V16h-5.700z" fill="#14243c"/></svg></div>
+  <canvas id="mini" width="440" height="440"></canvas>
+  <div id="trail"></div>
+  <div id="back"><svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0-13L10 9 0 3.500-10 9z" fill="#e8402a"/></svg><span></span></div>
+  <div id="pop"><b></b><span></span></div>
+  <div id="dial" data-z="0"><svg viewBox="0 0 160 160" aria-hidden="true"><path class="bg" pathLength="100" d="M33 127A66 66 0 1 1 127 127"/><path class="fg" pathLength="100" d="M33 127A66 66 0 1 1 127 127"/></svg><div id="speed"><b>0</b><span>mph</span></div><i id="alt"></i></div>
+  <div id="pts"><em></em><b>0</b><span>points</span></div>
+  <div id="tip"></div>
+  <div id="tags" aria-hidden="true"></div>
+</div>
+<div id="touch" hidden><div id="stick"></div><button class="map" type="button">Map</button><button data-k="brake">Brake</button><button data-k="tuck">Tuck</button><button data-k="jump">Jump</button></div>
+<div id="quick"><p id="who"></p><button id="lift" type="button"><kbd>L</kbd><span>Ride a lift</span></button><button id="view" type="button"><kbd>V</kbd><span>First person</span></button><button id="join" type="button" hidden><kbd>J</kbd><span></span></button></div>
+<section id="end" hidden><div class="card"><div class="top"><div><h2></h2><p class="by"></p></div><div id="podium" aria-hidden="true"></div></div><dl></dl><p class="go"></p></div></section>
+<div id="big" hidden><canvas id="bigc"></canvas><button id="here" type="button" aria-label="You. Drag to move yourself" hidden><canvas></canvas></button><div id="bigtag" hidden></div><p id="bigsay" role="status"></p><button id="bigx" type="button">Back <kbd>M</kbd></button><div id="bigbar"><button id="bigl" type="button" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2.300 5.200M5 6v6h6"/></svg></button><button id="bigr" type="button" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 0-2.300 5.200M19 6v6h-6"/></svg></button><button id="bigin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="bigout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></div>
+<div id="hold" hidden><div class="card"><h2>Paused</h2><div class="acts"><button data-a="go" class="main" type="button">Keep skiing <kbd>space</kbd></button><button data-a="again" type="button">Start over <kbd>R</kbd></button><button data-a="map" type="button">Drop in somewhere <kbd>M</kbd></button><button data-a="runs" type="button">Pick another run <kbd>N</kbd></button></div>
+  <p class="keys"><span><kbd>←</kbd><kbd>→</kbd> turn</span><span><kbd>↑</kbd> tuck</span><span><kbd>↓</kbd> brake</span><span><kbd>space</kbd> jump</span><span><kbd>G</kbd> grab</span><span><kbd>X</kbd> backwards</span><span><kbd>V</kbd> view</span><span><kbd>L</kbd> ride a lift</span><span><kbd>J</kbd> join a skier</span><span><kbd>F</kbd> shove</span><span><kbd>T</kbd> time of day</span><span><kbd>U</kbd> sound</span></p></div></div>
+<main id="start">
+  <header><div><h1>First Chair</h1><p>Heavenly, Lake Tahoe</p><label for="me">Skiing as <input id="me" maxlength="16" autocomplete="off" spellcheck="false"></label><p id="whos" role="status"></p></div></header>
+  <nav id="picks" aria-label="Runs"><div id="sift" role="group" aria-label="Show runs"></div><div id="list"></div></nav>
+  <section id="sel"><div id="badge"></div><h2></h2><p id="say"></p><div id="sums"></div>
+    <div id="acts"><button id="race" type="button" disabled>Loading</button><button id="free" type="button">Ski it alone</button><button id="sun" type="button" aria-label="Time of day"></button></div>
+    <p id="keys"></p></section>
+  <small id="src">Fan-made, not affiliated with Heavenly or Vail Resorts. Elevation and imagery: USGS. Runs and lifts: © OpenStreetMap contributors. Trees: USGS laser scans, USDA NAIP, and modified Copernicus Sentinel data 2020–2026. Some voices: ElevenLabs.</small>
+</main>
+<button id="dock" type="button" aria-label="Drag this skier onto the mountain to ski from there"><span class="say">Drag him onto<br>the mountain</span><canvas id="him3d"></canvas><svg class="mound" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26V14Q26-2 54 6t46 4v16z" fill="#d5e6f5"/><path d="M0 26v-7q30-10 58-5t42 1v11z" fill="#fff"/></svg></button>
+<canvas id="guy" hidden></canvas>
+<div id="load"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 600Q330 470 640 560T1180 470t420 110v320H0z" fill="#fff" fill-opacity=".45"/><path d="M0 560Q260 580 480 670T900 760t700 50v90H0z" fill="#fff"/><path id="hill" d="M-20 559Q260 580 480 670T900 760t720 50" fill="none"/><path id="trackline" d="M-20 560Q260 581 480 671T900 761t720 50" fill="none" stroke="#9db6ca" stroke-width="2.500" stroke-dasharray="0 9999"/><g id="him"><image href="data/tuck.webp" x="-74" y="-107" width="148" height="116"/></g></svg><div><h2>First Chair</h2><p id="loadsay">Grooming the runs</p><b id="loadn">0%</b></div></div>
+<div id="veil"></div>
+<script type="module" src="main.js"></script></body></html>

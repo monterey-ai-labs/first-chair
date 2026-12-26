@@ -1,0 +1,16 @@
+# Tests pull requests, merges the ones that work and puts them on OpenToken.
+name: OpenToken
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+  id-token: write
+jobs:
+  opentoken:
+    uses: monterey-ai-labs/.github/.github/workflows/opentoken.yml@main
