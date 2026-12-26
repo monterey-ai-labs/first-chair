@@ -267,28 +267,16 @@ function look(dt){if(lk.id===null){lk.rest+=dt;const go=g.mode==='ride'&&you.spe
   const head=g.mode==='lift'||g.mode==='ride'&&g.cam===1&&!you.down;la.set(1,0,0).applyQuaternion(cam.quaternion);la.y=0;la.normalize();lq.setFromAxisAngle(la,lk.y);cam.quaternion.premultiply(lq);if(!head){if(g.mode==='start')lp.copy(ct);else lp.set(you.p[0],you.p[1]+(you.sled?.69:1.05),you.p[2]);cam.position.sub(lp).applyQuaternion(lq)}
   lq.setFromAxisAngle(UP,lk.x);cam.quaternion.premultiply(lq);if(!head){cam.position.applyQuaternion(lq).add(lp);const x=clamp(cam.position.x,3,SIZE-3),z=clamp(cam.position.z,3,SIZE-3);cam.position.y=Math.max(cam.position.y,snow(x,z)+(g.mode==='start'?25:.35))}cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert()}
 // ---------- what is written on the picture
-const airbox=$('#airbox'),airname=$('#airname'),meter=$('#airmeter'),cue=$('#aircue');
 function airHud(){
   const skiing=g.mode==='ride'&&!you.down&&!g.done;
-  const a=skiing&&you.air&&you.trick,loading=skiing&&!a&&you.charge>0;
-  const flight=a&&(a.label||you.leapt||a.left+you.airT>.51);
-  const tap=small,go=skiing&&(loading||flight);
-  airbox.hidden=!go;
+  const trick=skiing&&you.air&&you.trick;
+  const charging=skiing&&!trick&&you.charge>0;
+  const jumping=trick&&(trick.label||you.leapt||trick.left+you.airT>.51);
+  $('#hud').classList.toggle('jumping',charging||!!jumping);
   $('#tricks').hidden=!skiing||!!you.sled;
-  $('#quickCross').hidden=!skiing||!a||tap;
-  $('#touch').classList.toggle('airborne',!!a);
-  $('#touch').classList.toggle('set',!!loading);
-  if(!go)return;
-  const direction=you.sled?'':I.pitch<-.3?'Frontflip':I.pitch>.3?'Backflip':'';
-  const spin=Math.abs(I.spinAxis)>.3;
-  const pre=direction&&spin?(I.pitch<0?'Misty':'Cork'):direction|| (spin?'Spin':I.cross?'Iron Cross':I.grab?'Grab':'');
-  const power=you.charge;
-  const title=loading?(pre|| (power>.98?'Ready':'Charging')):(a.label||'Air');
-  setT(airname,title);
-  const command=tap?'Jump':padInUse?'A / ✕':'Space';
-  setT(cue,loading?'Release '+command:you.airT.toFixed(1)+' s');
-  meter.style.transform='scaleX('+(loading?power:a.left/(a.left+you.airT))+')';
-  airbox.classList.toggle('ready',loading&&power>.98||!loading&&a.left<.23);
+  $('#quickCross').hidden=!trick||small;
+  $('#touch').classList.toggle('airborne',!!trick);
+  $('#touch').classList.toggle('set',charging);
 }
 function trickTip(){
   const touch='Hold Jump, then release. Swipe sideways to spin or vertically to flip.';
