@@ -4,8 +4,8 @@ import {M,snow,ground,surf,normal,clamp,mix,sst,SIZE} from './data.js';import {a
 export const GR=9.81;const HOLD={groom:11.8,bump:9.6,deep:9.0};
 let posts=null,houses=null;
 const solid=()=>{posts=new Map();const put=(x,z,r,w)=>{const k=(x>>5)+(z>>5)*512;(posts.get(k)||posts.set(k,[]).get(k)).push([x,z,r,w])};for(let i=0;i<M.map.pylons.length;i++)put(M.map.pylons[i][0],M.map.pylons[i][1],.6,'a lift tower');houses=M.map.buildings.filter(b=>b.r).map(b=>{const n=b.p.length/2;let x=0,z=0,r=0;for(let i=0;i<n;i++){x+=b.p[i*2]/n;z+=b.p[i*2+1]/n}for(let i=0;i<n;i++)r=Math.max(r,Math.hypot(b.p[i*2]-x,b.p[i*2+1]-z));return{x,z,r,p:b.p,n,name:b.n}})};
-/** Trunks and lift towers within R metres, for a body that flies about there: [x, z, how thick, how high up it goes]. */
-export function solids(x,z,R,out=[]){out.length=0;around(x,z,R,k=>{const t=M.T;out.push([t.x[k],t.z[k],t.h[k]<3.5?.05:radius(k),t.y[k]+t.h[k]*.8])});if(!posts)solid();for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const l=posts.get(((x>>5)+a)+((z>>5)+b)*512);if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<R+1)out.push([q[0],q[1],q[2],1e9])}return out}
+/** Trunks and lift towers within R metres, for a body that flies about there: [x, z, how thick, how high up it goes, contact kind (2 trunk, 5 tower)]. */
+export function solids(x,z,R,out=[]){out.length=0;around(x,z,R,k=>{const t=M.T;out.push([t.x[k],t.z[k],t.h[k]<3.5?.05:radius(k),t.y[k]+t.h[k]*.8,2])});if(!posts)solid();for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const l=posts.get(((x>>5)+a)+((z>>5)+b)*512);if(l)for(const q of l)if(Math.hypot(q[0]-x,q[1]-z)<R+1)out.push([q[0],q[1],q[2],1e9,5])}return out}
 /** The nearest wall of a house: [which way it looks (x,z), how far away; under 0 inside] or null. */
 export function wall(x,z){if(!posts)solid();for(const h of houses){if(Math.hypot(h.x-x,h.z-z)>h.r+1.2)continue;let ins=false,bd=1e9,nx=0,nz=0;for(let i=0,j=h.n-1;i<h.n;j=i++){const ax=h.p[j*2],az=h.p[j*2+1],bx=h.p[i*2],bz=h.p[i*2+1];if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)ins=!ins;const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.hypot(ex,ez);if(d<bd){bd=d;nx=ex/(d||1);nz=ez/(d||1)}}
   if(ins)return[-nx,-nz,-bd];if(bd<1)return[nx,nz,bd]}return null}
@@ -98,7 +98,7 @@ export class Ride{
     this.trick=this.quick&&!this.sled?flight(this):null;this.leapt=up>0;this.air=true;this.airT=0;this.spun=0;this.spin=0;this.pivot=0;this.tip=Math.atan2(this.vyS,Math.hypot(this.v[0],this.v[2]))*(this.bk?-1:1);this.v[1]=clamp(this.vyS,-60,14)+up;this.p[1]+=.02;this.y0=this.p[1];this.charge=0;this.wasJump=false;this.g=0;this.skid=0;this.say('take',{up})}
   // the stone under his feet, if he stands on one
   stone(){const L=this.rocks;if(!L||!L.length)return null;const t=rocks.top(this.p[0],this.p[2],this.p[1],L);return t&&t.y>this.lie0(this.p[0],this.p[2])+.01?t:null}
-  land(){const on=this.stone(),n=on?on.n:this.sl(this.p[0],this.p[2]),vn=this.v[0]*n[0]+this.v[1]*n[1]+this.v[2]*n[2];this.air=false;this.n=n;const h=Math.hypot(this.v[0],this.v[2]),c=Math.atan2(-this.v[0],-this.v[2]);let del=Math.atan2(Math.sin(this.yaw-c),Math.cos(this.yaw-c));const across=Math.abs(Math.abs(Math.abs(del)-Math.PI/2)-Math.PI/2),hard=-vn,was={v:[...this.v]};
+  land(){const on=this.stone(),n=on?on.n:this.sl(this.p[0],this.p[2]),vn=this.v[0]*n[0]+this.v[1]*n[1]+this.v[2]*n[2];this.air=false;this.n=n;const h=Math.hypot(this.v[0],this.v[2]),c=Math.atan2(-this.v[0],-this.v[2]);let del=Math.atan2(Math.sin(this.yaw-c),Math.cos(this.yaw-c));const across=Math.abs(Math.abs(Math.abs(del)-Math.PI/2)-Math.PI/2),hard=-vn,was={v:[...this.v],landing:hard,rock:!!on};
     for(const k of[0,1,2])this.v[k]-=n[k]*vn;this.vyS=this.v[1];const T_=this.airT;
     if(on)this.say('rock',{v:hard,p:[...this.p]});if(on&&hard>6.5){this.crash('landed on a rock',null,was);return}
     const result=this.trick?touchdown(this,across,hard):null;
@@ -113,27 +113,27 @@ export class Ride{
       this.steer=0;
       if(result.rough)for(let k=0;k<3;k++)this.v[k]*=.83;
     }
-    this.trick=null;this.spin=0;if(across>.35){const k=1-across*.22;for(const q of[0,1,2])this.v[q]*=k}this.say('land',{t:T_,spun:this.spun,hard,result,drop:this.y0-this.p[1]});this.grab=false}
+    this.trick=null;this.spin=0;if(across>.35){const k=1-across*.22;for(const q of[0,1,2])this.v[q]*=k}this.say('land',{t:T_,spun:this.spun,hard,rock:!!on,result,drop:this.y0-this.p[1]});this.grab=false}
   // how: {v: how fast he was before it, low: how fast his feet still go}
   crash(why,push,how){if(this.down)return;if(how?.v)this.v=[...how.v];const a=this.trick,rate=a&&(a.torque||this.spin)?[Math.cos(a.course)*a.torque,this.spin,-Math.sin(a.course)*a.torque]:null;
-    this.down={why,rate,push:push||[0,0,0],low:how?.low};this.air=false;this.say('crash',{why,speed:this.speed})}
+    this.down={why,rate,push:push||[0,0,0],low:how?.low};this.air=false;this.say('crash',{why,speed:this.speed,landing:how?.landing,rock:how?.rock})}
   // stones: his skis, boots, knees, hips and chest against the real shape of each. the push goes along the way the stone's face looks there,
   // so a flat one throws him up, a steep one stops him, and one he only grazes turns him aside
   stones(){const L=this.rocks=rocks.near(this.p[0],this.p[2],1.6,this.rocks||[]);if(!L.length){this.jolt=0;return false}const f=this.f,v=this.v,v0=[...v];
     // skis that run up onto bare granite: how steep a step it is over the next metre, and how high. legs take the small ones; a big one at speed stops the skis and he goes on without them
     const on=!this.air&&!!this.stone(),h0=Math.hypot(v[0],v[2]);if(on&&!this.on0&&h0>3){let ramp=0,hi=0;for(const d of[.25,.5,.75,1,1.3]){const X=this.p[0]+v[0]/h0*d,Z=this.p[2]+v[2]/h0*d,t=rocks.top(X,Z,this.p[1]+.5,L),e=t?t.y-snow(X,Z):0;hi=Math.max(hi,e);ramp=Math.max(ramp,e/d)}
       const J=h0*Math.sin(Math.atan(ramp))*sst(.07,.26,hi);if(J>1){this.say('rock',{v:J,p:[...this.p]});this.hit=Math.max(this.hit,Math.min(1,J/6))}if(J>4){this.on0=true;this.crash('caught a rock',null,{v:v0,low:[v[0]*.3,v[1],v[2]*.3]});return true}v[0]*=1-J*.05;v[2]*=1-J*.05}this.on0=on;
-    this.jolt=(this.jolt||0)*Math.exp(-(this.t-(this.jt||0))/.14);this.jt=this.t;if(this.jolt<.4||!this.jv)this.jv=v0;let worst=0,low=true,any=false,at=null;
+    this.jolt=(this.jolt||0)*Math.exp(-(this.t-(this.jt||0))/.14);this.jt=this.t;if(this.jolt<.4||!this.jv)this.jv=v0;let worst=0,low=true,any=false,at=null,part;
     const body=this.sled?SLED:BODY;for(let i=0;i<body.length;i++){const[a,h,r,k]=body[i];for(const q of L){const p=this.p,t=rocks.touch(q,p[0]+f[0]*a,p[1]+f[1]*a+h,p[2]+f[2]*a,r);if(!t)continue;const n=t.n,flat=n[1]>.55;if(flat&&k<1)continue;   // skis simply ride up a gentle face
-        const side=Math.hypot(n[0],n[2])||1,vn=v[0]*n[0]+v[1]*n[1]+v[2]*n[2];any=true;at=[p[0]+f[0]*a,p[1]+h,p[2]+f[2]*a];
+        const side=Math.hypot(n[0],n[2])||1,vn=v[0]*n[0]+v[1]*n[1]+v[2]*n[2];any=true;
         // out of the stone: sideways, and up as far as its face leans back
         p[0]+=n[0]*t.deep*k;p[2]+=n[2]*t.deep*k;if(this.air||flat)p[1]+=Math.max(0,n[1])*t.deep*k;if(vn>=0)continue;
         const J=-vn*k;for(const e of[0,1,2])v[e]+=n[e]*J*1.12;                                   // stone gives nothing back but a little
         const w=v[0]*n[0]+v[1]*n[1]+v[2]*n[2],s=[v[0]-n[0]*w,v[1]-n[1]*w,v[2]-n[2]*w],sl=Math.hypot(...s)||1,fr=Math.min(sl,.45*J);for(const e of[0,1,2])v[e]-=s[e]/sl*fr;   // and it rubs
-        if(!flat)low=false;if(J>worst)worst=J}}
+        if(!flat)low=false;if(J>worst){worst=J;at=[p[0]+f[0]*a,p[1]+h,p[2]+f[2]*a];part=k<1?'skis':h<.65?'shin':h<1.1?'pelvis':'chest'}}}
     // skis, boots and knees meet it one after the other: what throws him is all of it together
     if(any)this.jolt+=Math.hypot(v[0]-v0[0],v[1]-v0[1],v[2]-v0[2]);
-    if(!any||worst<.25)return false;this.hit=Math.max(this.hit,Math.min(1,worst/7));if(worst>.8)this.say('rock',{v:worst,p:at});
+    if(!any||worst<.25)return false;this.hit=Math.max(this.hit,Math.min(1,worst/7));if(worst>.8)this.say('rock',{v:worst,p:at,part});
     if(this.jolt>(low?6.8:4.4)){this.jolt=0;this.crash(low?'caught a rock':'hit a rock',null,{v:this.jv,low:[...v]});return true}
     // still up: thrown off the snow, or turned aside with his skis
     const n=this.n,out=v[0]*n[0]+v[1]*n[1]+v[2]*n[2];if(!this.air){if(out>1.1){this.vyS=v[1];const g=this.leapt;this.take(0);this.leapt=g&&false}else for(const e of[0,1,2])v[e]-=n[e]*out}
@@ -143,12 +143,12 @@ export class Ride{
     const bump=(ox,oz,r,what)=>{const dx=x-ox,dz=z-oz,d=Math.hypot(dx,dz);if(d-r<this.near){this.near=d-r;this.nearAt=[ox,oz]}const R=r+(this.sled?.35:.27);
       // coming in fast, it begins where his ski tips meet the wood, or his knees and hands if the skis go by on either side. what happens then is up to tumble.js
       if(d<r+1.02){const h=Math.hypot(this.v[0],this.v[2]),ap=-(this.v[0]*dx+this.v[2]*dz),off=Math.abs(this.v[0]*dz-this.v[2]*dx)/(h||1);if(ap>0&&off<R&&h*Math.sqrt(1-(off/R)**2)>4.2&&d<(off<r+.17?r+1.02:r+.62)){this.crash('met '+what);return true}}
-      if(d<R){const nx=dx/(d||1),nz=dz/(d||1),vn=this.v[0]*nx+this.v[2]*nz;if(-vn>4.2){this.p[0]=ox+nx*R;this.p[2]=oz+nz*R;this.crash('met '+what)}else{this.p[0]=ox+nx*R;this.p[2]=oz+nz*R;if(vn<0){this.v[0]-=nx*vn;this.v[2]-=nz*vn}}return true}};
+      if(d<R){const nx=dx/(d||1),nz=dz/(d||1),vn=this.v[0]*nx+this.v[2]*nz;if(-vn>4.2){this.p[0]=ox+nx*R;this.p[2]=oz+nz*R;this.crash('met '+what)}else{this.p[0]=ox+nx*R;this.p[2]=oz+nz*R;if(vn<0){if(vn<-.8)this.say('strike',{material:what==='a tree'?'tree':'tower',v:-vn});this.v[0]-=nx*vn;this.v[2]-=nz*vn}}return true}};
     if(this.stones())return;
     let hit=false;around(x,z,3.4,(k,d)=>{const t=M.T;if(this.p[1]-t.y[k]>t.h[k]*.8)return;const crown=t.r[k]*(1-clamp((this.p[1]+1-t.y[k])/t.h[k],0,1));if(d<crown&&t.h[k]<9||d<crown*.6){this.brush=Math.max(this.brush,1-d/crown);const s=1-.010*this.brush;this.v[0]*=s;this.v[2]*=s}hit=bump(t.x[k],t.z[k],t.h[k]<3.5?.05:radius(k),'a tree')||hit});
     if(!posts)solid();for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const l=posts.get(((x>>5)+a)+((z>>5)+b)*512);if(l)for(const q of l)if(Math.abs(q[0]-x)<4&&Math.abs(q[1]-z)<4)bump(...q)}
     for(const h of houses){if(Math.hypot(h.x-x,h.z-z)>h.r+2)continue;let ins=false,bd=1e9,nx=0,nz=0;for(let i=0,j=h.n-1;i<h.n;j=i++){const ax=h.p[j*2],az=h.p[j*2+1],bx=h.p[i*2],bz=h.p[i*2+1];if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)ins=!ins;const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.hypot(ex,ez);if(d<bd){bd=d;nx=ex/(d||1);nz=ez/(d||1)}}
-      if(ins||bd<.4){if(ins){nx=-nx;nz=-nz}const vn=this.v[0]*nx+this.v[2]*nz;const m=ins?bd+.4:.4-bd;this.p[0]+=nx*m;this.p[2]+=nz*m;if(vn<0){if(vn<-5){this.crash('met the '+(h.name||'lodge'));continue}this.v[0]-=nx*vn*1.2;this.v[2]-=nz*vn*1.2}}}
+      if(ins||bd<.4){if(ins){nx=-nx;nz=-nz}const vn=this.v[0]*nx+this.v[2]*nz;const m=ins?bd+.4:.4-bd;this.p[0]+=nx*m;this.p[2]+=nz*m;if(vn<0){if(vn<-.8)this.say('strike',{material:'wall',v:-vn});if(vn<-5){this.crash('met the '+(h.name||'lodge'));continue}this.v[0]-=nx*vn*1.2;this.v[2]-=nz*vn*1.2}}}
     const w=12;if(x<w||z<w||x>SIZE-w||z>SIZE-w){this.p[0]=clamp(x,w,SIZE-w);this.p[2]=clamp(z,w,SIZE-w);this.v[0]*=.9;this.v[2]*=.9}
     if(hit)this.p[1]=this.air?this.p[1]:this.lie(this.p[0],this.p[2])}
 }

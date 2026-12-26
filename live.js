@@ -62,14 +62,14 @@ const near_=(q,R)=>{const p=g.you.p,o=q.r.p,d=Math.hypot(o[0]-p[0],o[2]-p[2]);re
 const hittable=q=>q.seen&&(q.mode===SKI||q.mode===WALK)&&!(q.fake>0)&&!(q.s[12]&32);
 function send(q,x,z,v,push){q.hitT=clock+.8;say({t:'hit',to:q.id,x:n3(x),z:n3(z),v:n2(Math.min(60,v)),push:!!push});if(v>DEATH&&hittable(q)){q.fake=.7;q.push=[x*Math.min(9,v*.55),.4,z*Math.min(9,v*.55)];q.mine=g.t+1.6}}
 function collide(){const y=g.you;if(g.mode!=='ride'||y.down||g.done||g.wait>0||clock<L.safe)return;for(const q of people.values()){if(!hittable(q))continue;const r=q.r,d=near_(q,1.1);if(!d)continue;const nx=(y.p[0]-r.p[0])/d,nz=(y.p[2]-r.p[2])/d,mineV=-(y.v[0]*nx+y.v[2]*nz),his=r.v[0]*nx+r.v[2]*nz,v=mineV+his;y.p[0]+=nx*(1.1-d)*.6;y.p[2]+=nz*(1.1-d)*.6;if(v<=0)continue;
-    y.v[0]+=nx*v*.45;y.v[2]+=nz*v*.45;L.got=clock;y.hit=.5;if(v<1.2||clock<q.hitT)continue;audio.thud(v*.8);fx.burst(y.p,y.v,Math.round(6+v),.6);
+    y.v[0]+=nx*v*.45;y.v[2]+=nz*v*.45;L.got=clock;y.hit=.5;if(v<1.2||clock<q.hitT)continue;audio.contact('person',v*.8);fx.burst(y.p,y.v,Math.round(6+v),.6);
     // whoever comes in faster knocks the other over; a real head-on takes both down
     if(mineV>=his)send(q,-nx,-nz,v);else q.hitT=clock+.8;if(v>15||his>mineV&&v>DEATH)fall(q,nx,nz,v)}}
 // two people of the same weight, who hardly bounce: each leaves with some six tenths of the speed at which they met. part of it he may have had already
 function fall(q,x,z,v){const k=Math.min(11,v*(clock-(L.got||-9)<.4?.18:.62));K.down('hit by '+q.name,[x*k,.4,z*k])}
-function struck(q,m){if(g.paused||clock<L.safe||!['ride','walk'].includes(g.mode)||g.wait>0)return;q.hitT=clock+.8;audio.thud(m.v*.8);if(m.v>DEATH){fall(q,m.x,m.z,m.v);return}const y=g.you;y.v[0]+=m.x*m.v*.5;y.v[2]+=m.z*m.v*.5;y.hit=.5}
+function struck(q,m){if(g.paused||clock<L.safe||!['ride','walk'].includes(g.mode)||g.wait>0)return;q.hitT=clock+.8;audio.contact('person',m.v*.8);if(m.v>DEATH){fall(q,m.x,m.z,m.v);return}const y=g.you;y.v[0]+=m.x*m.v*.5;y.v[2]+=m.z*m.v*.5;y.hit=.5}
 /** Somebody close enough to shove, as a choice for the player: [key, words, what it does]. */
-export function shove(){if(clock<(L.arm||0)||clock<L.safe||g.wait>0)return null;let b=null,bd=2.6;for(const q of people.values()){if(!hittable(q))continue;const d=near_(q,2.6);if(d&&d<bd){bd=d;b=q}}return b&&['F','Shove '+b.name,()=>{const p=g.you.p,x=b.r.p[0]-p[0],z=b.r.p[2]-p[2],l=Math.hypot(x,z)||1;L.arm=clock+1.2;K.reach(x,z);audio.thud(5);send(b,x/l,z/l,7,true)}]}
+export function shove(){if(clock<(L.arm||0)||clock<L.safe||g.wait>0)return null;let b=null,bd=2.6;for(const q of people.values()){if(!hittable(q))continue;const d=near_(q,2.6);if(d&&d<bd){bd=d;b=q}}return b&&['F','Shove '+b.name,()=>{const p=g.you.p,x=b.r.p[0]-p[0],z=b.r.p[2]-p[2],l=Math.hypot(x,z)||1;L.arm=clock+1.2;K.reach(x,z);audio.contact('person',5,'farmR');send(b,x/l,z/l,7,true)}]}
 /** Nobody can knock you over for this many seconds. */
 export const spare=s=>{L.safe=clock+s};
 /** Who is out on the snow, nearest first. */

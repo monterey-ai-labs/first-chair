@@ -56,7 +56,7 @@ export class Tumble{
         for(const q of S){const t=rocks.touch(q,X,Y,Z,p.r+.22);if(!t)continue;const d=p.r+.22-t.deep,o=t.n[0]*X+t.n[1]*Y+t.n[2]*Z-d;if(!p.s||d<p.sd){p.s=t.n;p.so=o;p.sd=d;p.sq=q}}
         if(!floor&&(b.i<4||b.i>=16)){const w=wall(X,Z);if(w){p.w=[w[0],0,w[1]];p.wo=w[0]*X+w[1]*Z-w[2]}}}}}
   touch(b,p,r,n,deep,kind,give,mu,back){const vn=(b.v0[0]+b.w0[1]*r[2]-b.w0[2]*r[1])*n[0]+(b.v0[1]+b.w0[2]*r[0]-b.w0[0]*r[2])*n[1]+(b.v0[2]+b.w0[0]*r[1]-b.w0[1]*r[0])*n[2];if(p['z'+kind]===undefined)p['z'+kind]=this.t<.02?Math.max(0,deep-.01):0;   // what already overlapped when it began is let out slowly
-    const c=deep-p['z'+kind]*Math.max(0,1-this.t/.6);if(c<=0)return;const k=[r[0]-n[0]*p.r,r[1]-n[1]*p.r,r[2]-n[2]*p.r];const l=this.pull(b,null,k,null,[-n[0]*c,-n[1]*c,-n[2]*c],give);this.con.push({b,p,k,n,l,mu,vn,back,kind});if(vn<-1.6&&this.t>p.hot){p.hot=this.t+.14;this.hits.push({p:[b.p[0]+k[0],b.p[1]+k[1],b.p[2]+k[2]],v:-vn,go:[...b.v0],kind,part:b.n});if(b.i<4&&kind)this.tone=Math.max(.12,this.tone-(-vn)*.10);else if(b.i<4)this.tone=Math.max(.2,this.tone-(-vn)*.035)}}
+    const c=deep-p['z'+kind]*Math.max(0,1-this.t/.6);if(c<=0)return;const k=[r[0]-n[0]*p.r,r[1]-n[1]*p.r,r[2]-n[2]*p.r];const l=this.pull(b,null,k,null,[-n[0]*c,-n[1]*c,-n[2]*c],give);this.con.push({b,p,k,n,l,mu,vn,back,kind});if(vn<-1.6&&this.t>p.hot){p.hot=this.t+.14;this.hits.push({p:[b.p[0]+k[0],b.p[1]+k[1],b.p[2]+k[2]],v:-vn,go:[...b.v0],t:this.t,kind,part:b.n});if(b.i<4&&kind)this.tone=Math.max(.12,this.tone-(-vn)*.10);else if(b.i<4)this.tone=Math.max(.2,this.tone-(-vn)*.035)}}
   step(){const L=this.list,tone=this.tone;this.t+=H;
     for(const b of L){b.p0[0]=b.p[0];b.p0[1]=b.p[1];b.p0[2]=b.p[2];for(let k=0;k<4;k++)b.q0[k]=b.q[k];const s=Math.hypot(b.v[0],b.v[1],b.v[2]),dr=1-(b.i>=16?.008:.0040)*s*H;b.v[0]*=dr;b.v[1]=b.v[1]*dr-GR*H;b.v[2]*=dr;b.v0=[b.v[0],b.v[1],b.v[2]];b.w0=[b.w[0],b.w[1],b.w[2]];b.p[0]+=b.v[0]*H;b.p[1]+=b.v[1]*H;b.p[2]+=b.v[2]*H;spin(b.q,b.w,H);b.ax=rot(b.q,b.al)}
     this.con=[];
@@ -69,7 +69,7 @@ export class Tumble{
       else{const a=rot(C.q,j.u),c=rot(A.q,j.c),g=Math.acos(clamp(dot(a,c),-1,1)),lim=j.cone+ex;if(g>lim){const x=cross(a,c),s=len(x);if(s>1e-5)this.twist(A,C,mul(x,1/s),g-lim,1.5e-4)}const r=qm(qc(A.q),C.q),tw=near1(2*Math.atan2(r[0]*j.u[0]+r[1]*j.u[1]+r[2]*j.u[2],r[3]),Math.PI);if(Math.abs(tw)>j.tw&&g<2.4)this.twist(A,C,rot(C.q,j.u),-(tw-Math.sign(tw)*j.tw),2.5e-4)}}
     // bindings
     for(const c of this.clips){if(!c.on)continue;const{A,C}=c,ra=rot(A.q,c.la),rb=rot(C.q,c.lb),l=this.pull(A,C,ra,rb,[A.p[0]+ra[0]-C.p[0]-rb[0],A.p[1]+ra[1]-C.p[1]-rb[1],A.p[2]+ra[2]-C.p[2]-rb[2]],0);const want=qm(A.q,c.rel),e=qm(want,qc(C.q)),s=e[3]<0?-2:2,v=[e[0]*s,e[1]*s,e[2]*s],a=len(v);let T=[0,0,0];if(a>1e-6){const n=mul(v,1/a);T=rot(qc(C.q),mul(n,this.twist(A,C,n,a,1/4200)/(H*H)))}
-      const f=.05;c.pull+=(l/(H*H)-c.pull)*f;for(let k=0;k<3;k++)c.f[k]+=(T[k]-c.f[k])*f;if(this.t>.02&&Math.hypot(c.f[1]/(75*c.set),c.f[0]/(240*c.set),c.f[2]/(280*c.set),c.pull/(3000*c.set))>1){c.on=false;c.t=this.t;this.hits.push({p:[...C.p],v:2.5,go:[...C.v],kind:4,part:C.n})}}
+      const f=.05;c.pull+=(l/(H*H)-c.pull)*f;for(let k=0;k<3;k++)c.f[k]+=(T[k]-c.f[k])*f;if(this.t>.02&&Math.hypot(c.f[1]/(75*c.set),c.f[0]/(240*c.set),c.f[2]/(280*c.set),c.pull/(3000*c.set))>1){c.on=false;c.t=this.t;this.hits.push({p:[...C.p],v:2.5,go:[...C.v],t:this.t,kind:4,part:C.n})}}
     for(const c of this.straps){if(!c.on)continue;const{A,C}=c,ra=rot(A.q,c.la),rb=rot(C.q,c.lb),l=this.pull(A,C,ra,rb,[A.p[0]+ra[0]-C.p[0]-rb[0],A.p[1]+ra[1]-C.p[1]-rb[1],A.p[2]+ra[2]-C.p[2]-rb[2]],0);if(tone>.45){const e=qm(qm(A.q,c.rel),qc(C.q)),s=e[3]<0?-2:2,v=[e[0]*s,e[1]*s,e[2]*s],a=len(v);if(a>.01)this.twist(A,C,mul(v,1/a),a,1/(14*tone))}c.pull+=(l/(H*H)-c.pull)*.08;if(this.t>.05&&c.pull>c.set)c.on=false}
     for(const a of this.apart){const{A,C}=a,ra=rot(A.q,a.p.l),rb=rot(C.q,a.q.l),d=[A.p[0]+ra[0]-C.p[0]-rb[0],A.p[1]+ra[1]-C.p[1]-rb[1],A.p[2]+ra[2]-C.p[2]-rb[2]],D2=dot(d,d);if(D2>=a.d*a.d||D2<1e-6)continue;const D=Math.sqrt(D2),k=-Math.min(.004,a.d-D)/D;this.pull(A,C,ra,rb,mul(d,k),2e-5)}
     // everything around him
@@ -77,7 +77,7 @@ export class Tumble{
         if(p.n){const d=p.o+p.r-(b.i<16?soft*.10+.015:0)-(p.n[0]*X+p.n[1]*Y+p.n[2]*Z);if(d>0){let mu=b.kind===1?.24:b.kind===3?.2:.31;if(ski)mu=free?.42:-1;this.touch(b,p,r,p.n,d,0,mix(2.4e-5,7e-5,soft),mu,.04)}}
         if(p.s){const d=p.so+p.r-(p.s[0]*X+p.s[1]*Y+p.s[2]*Z);if(d>0&&d<.3)this.touch(b,p,r,p.s,d,1,ski||b.kind===3?1e-6:5e-6,.5,ski?.35:.16)}
         if(p.w){const d=p.wo+p.r-(p.w[0]*X+p.w[2]*Z);if(d>0&&d<.8)this.touch(b,p,r,p.w,d,3,8e-6,.45,.12)}
-        for(const q of P){const dx=X-q[0],dz=Z-q[1],R=q[2]+p.r,d2=dx*dx+dz*dz;if(d2>=R*R||Y>q[3])continue;const d=Math.sqrt(d2)||1e-4;this.touch(b,p,r,[dx/d,0,dz/d],R-d,2,q[2]<.08?4e-5:ski||b.kind===3?1e-6:6e-6,.45,ski?.3:.14)}}}
+        for(const q of P){const dx=X-q[0],dz=Z-q[1],R=q[2]+p.r,d2=dx*dx+dz*dz;if(d2>=R*R||Y>q[3])continue;const d=Math.sqrt(d2)||1e-4;this.touch(b,p,r,[dx/d,0,dz/d],R-d,q[4],q[2]<.08?4e-5:ski||b.kind===3?1e-6:6e-6,.45,ski?.3:.14)}}}
     // speeds from where everything went
     for(const b of L){for(let k=0;k<3;k++)b.v[k]=(b.p[k]-b.p0[k])/H;const e=qm(b.q,qc(b.q0)),s=(e[3]<0?-2:2)/H;b.w[0]=e[0]*s;b.w[1]=e[1]*s;b.w[2]=e[2]*s;b.ax=rot(b.q,b.al)}
     // snow and stone give little back, and they rub
@@ -96,7 +96,7 @@ export class Tumble{
     const c=this.B.chest.v,h=this.last;h.push([c[0],c[1]+GR*this.t,c[2]]);if(h.length>20)h.shift();if(h.length===20){const g=len(sub(h[19],h[0]))/(19*H*GR);if(g>this.g)this.g=g}}
   // somebody on another computer falls there as his own computer works it out. here he is led to the same place, without a jerk
   drift(p,dt){const c=this.B.pelvis.p,x=p[0]-c[0],z=p[2]-c[2],d=Math.hypot(x,z);if(d<.25)return;const k=(1-Math.exp(-dt*2.2))*Math.min(1,(d-.25)/d*1.2),X=x*k,Z=z*k,Y=snow(c[0]+X,c[2]+Z)-snow(c[0],c[2]);for(const b of this.list){if(b.kind===2&&!this.clips[b.i-16].on)continue;b.p[0]+=X;b.p[1]+=Y;b.p[2]+=Z}}
-  run(dt){this.hits.length=0;this.slide=null;this.acc+=Math.min(dt,.05);let n=0;while(this.acc>=H){this.acc-=H;const v=len(this.B.pelvis.v);if(n--<=0){this.near();n=clamp(Math.round(.07/(Math.max(v,1)*H)),1,5)-1}this.step()}
+  run(dt){this.frameStart=this.t;this.hits.length=0;this.slide=null;this.acc+=Math.min(dt,.05);let n=0;while(this.acc>=H){this.acc-=H;const v=len(this.B.pelvis.v);if(n--<=0){this.near();n=clamp(Math.round(.07/(Math.max(v,1)*H)),1,5)-1}this.step()}
     const B=this.B.pelvis;if(!(B.p[0]+B.p[1]+B.p[2]+B.q[0]+B.v[0]<1e9)){this.bad=true;this.still=9;return false}
     const v=this.speed=len(B.v);this.still=v<.6&&len(this.B.chest.v)<.8?this.still+dt:0;if(this.t>.8)this.tone=Math.min(.55,this.tone+dt*.12);return true}
   // bones and joints for the drawing, a moment ahead by what is left of the step
