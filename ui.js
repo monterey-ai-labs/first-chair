@@ -4,8 +4,14 @@ const $=s=>document.querySelector(s);
 // ---------- loading: he skis down the hill as the mountain arrives
 let want=0,at=0,hill=null,him=null,len=0,off=false;
 const slide=()=>{if(off)return;at+=(want-at)*.09;const p=hill.getPointAtLength(len*at/100),q=hill.getPointAtLength(Math.min(len,len*at/100+4));him.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y-p.y,q.x-p.x)*57.3})`);$('#trackline').setAttribute('stroke-dasharray',`${len*at/100} ${len}`);requestAnimationFrame(slide)};
-export function loading(n){if(!hill){hill=$('#hill');len=hill.getTotalLength();him=$('#him');slide()}want=n;$('#loadn').textContent=n+'%'}
-export function loaded(){want=100;setTimeout(()=>{$('#load').classList.add('gone');setTimeout(()=>{off=true;$('#load').remove()},700)},450)}
+export function loading(n){if(!hill){hill=$('#hill');len=hill.getTotalLength();him=$('#him');slide()}want=n;$('#loadn').textContent=n+'%';
+  $('#race').textContent='Loading · '+n+'%';}
+export function loaded() {
+  want = 100;
+  $('#start').classList.remove('picking');
+  $('#load').classList.add('gone');
+  setTimeout(() => { off = true; $('#load').remove(); }, 250);
+}
 // ---------- the run from the side, from the real heights
 export function profile(c){const W=300,H=74,n=60,p=[];let hi=-1e9,lo=1e9;for(let i=0;i<=n;i++){const y=c.at(c.len*i/n).y;p.push(y);hi=Math.max(hi,y);lo=Math.min(lo,y)}const P=p.map((y,i)=>`${(i/n*W).toFixed(1)} ${(10+(hi-y)/(hi-lo||1)*(H-22)).toFixed(1)}`).join('L');
   return`<svg id="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M${P}L${W} ${H}L0 ${H}z" fill="#fff" fill-opacity=".13"/><path d="M${P}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`}
