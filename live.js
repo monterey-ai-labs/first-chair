@@ -1,3 +1,4 @@
+import {riderLook} from './faces.js';
 // Everybody else who is playing right now: the line to the live hill (server/worker.mjs), their skiers, their names, and running into them.
 import {T,cam} from './core.js';import {M,snow,ground,surf,clamp,mix,sst,SIZE} from './data.js';import {Ride} from './ride.js';import {Figure} from './skier.js';import {Person,hold,yaw2,loaded} from './body.js';import * as fx from './fx.js';import * as place from './place.js';import * as rocks from './rocks.js';import * as folk from './folk.js';import * as audio from './audio.js';
 const Q=new URLSearchParams(location.search),LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),HOST=LOCAL?'ws://localhost:8791':'wss://first-chair-hill.ethangoodhart.workers.dev',TEST=(Q.get('test')||'').replace(/[^a-z0-9]/g,'').slice(0,16);
@@ -37,7 +38,7 @@ function mine(){const y=g.you,c=(v,m)=>clamp(v,-m,m);let mode=OUT;if(g.paused||d
 function tell(){if(!L.on)return;const gap=clock-sent;if(gap<.078)return;const s=mine(),m=s[13],moving=m<AWAY&&Math.hypot(s[3],s[4],s[5])>.15,k=s.join();if(k===last?gap<20:!moving&&m===Number(last.split(',')[13])&&gap<.3)return;sent=clock;last=k;say({t:'s',s})}
 // ---------- drawing them
 function body(q){if(!q.f){q.f=new Figure(kitOf(q.look),1);q.f.show(false)}return q.f}
-function walker(q){if(!q.b){const k=kitOf(q.look);q.b=new Person({c0:k[0],c1:k[1],c2:k[2],c3:k[3],skin:[.52,.355,.265],hair:[.075,.040,.020],stub:.2,size:1,seed:q.look*3+1,wear:['helmet','up','face','gaiter'],f:false})}return q.b}
+function walker(q){if(!q.b){const k=kitOf(q.look);q.b=new Person({c0:k[0],c1:k[1],c2:k[2],c3:k[3],size:1,...riderLook(k)})}return q.b}
 const off=q=>{q.seen=false;q.f?.show(false);q.b?.show(false);q.tag.hidden=true};
 function move(q,dt){let s=q.s;const r=q.r;q.age+=dt;const a=Math.min(.45,q.age+.07),air=s[12]&1,m=q.mode,e=1-Math.exp(-dt*9),f=1-Math.exp(-dt*14);const live=q.age<.6?1:0;
   for(const i of[0,1,2]){const to=s[i]+s[i+3]*a-(i===1&&air?4.9*a*a:0);r.p[i]+=s[i+3]*dt*live;r.p[i]+=(to-r.p[i])*e;r.v[i]=s[i+3]*live}
