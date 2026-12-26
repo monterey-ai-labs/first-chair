@@ -14,7 +14,8 @@ export function gear(sled,first=false){if(!first){if(big.open||g.paused||!(g.mod
   $('#dock').setAttribute('aria-label',sled?'Drag the sled onto the mountain to start there':DOCK);$('#dock .say').innerHTML=sled?'Drag the sled<br>onto the mountain':SAY;if(first)return;if(g.mode==='start')choose(g.pick,true);else{fig.pose(you,1/60);if(sled)tip(small?DRAG:SLED,7);else tip('Skis on',1.6)}}
 let DOCK='',SAY='';
 let invite=null;
-const targetFor=c=>invite?.course===c&&invite.sled===!!you.sled?invite.ticks:0;
+const targetFor = c => invite && invite.course === c && (!you || invite.sled === !!you.sled)
+  ? invite.ticks : 0;
 export function raceLabel(){
   const target=targetFor(g.course);
   return target?'Beat '+duration(target):'Race Wren';
@@ -25,18 +26,35 @@ const NAMES={auto:'Best light',morning:'Morning',noon:'Midday',golden:'Late afte
 const light=n=>{if(sky.now===n&&g.lit)return;g.lit=true;setSky(n);terrain.sunMap()};
 // how fast a good skier takes each run on average, and whether there are bumps on it: worked out by skiing every line, kept in map.json (v, m)
 const pace=c=>c.c.v+' mph',bumps=c=>c.c.m?'moguls':'no moguls';
-export function setup(){buildMap();g.courses=M.map.courses.map(c=>new Course(c));const F=g.courses.filter(c=>c.c.f),A=g.courses.filter(c=>!c.c.f).sort((a,b)=>a.name.localeCompare(b.name)),pop_=c=>NAMED[c.name]||0,L=g.list=[...F,...A].sort((a,b)=>pop_(b)-pop_(a)||a.name.localeCompare(b.name)),n0=L.filter(pop_).length;
+// The names, difficulty and popularity are all available before the 3D
+// terrain arrives. Keep the same list, scroll position, filters and pick.
+export function showRuns(courses) {
+  const popularity = c => NAMED[c.name] || 0;
+  const L = g.list = courses.map(c => ({name: c.n, c})).sort((a, b) =>
+    popularity(b) - popularity(a) || a.name.localeCompare(b.name));
+  const n0 = L.filter(popularity).length;
   const b=(c,i)=>`<button type="button" data-i="${i}" data-d="${c.c.d}">${icon(c.c.d,14)}<span><b></b><small>${pace(c)} · ${bumps(c)}</small><small>${ranked(c.name)}</small></span>${row(c.name)}</button>`;$('#list').innerHTML='<h3>Most popular first</h3>'+L.slice(0,n0).map((c,i)=>b(c,i)).join('')+'<h3>The rest, A to Z</h3>'+L.slice(n0).map((c,i)=>b(c,i+n0)).join('');
   $('#sift').innerHTML=`<button type="button" data-d="" aria-pressed="true">All</button>`+[['easy','Green'],['intermediate','Blue'],['advanced','Black'],['expert','Double black']].map(([d,n])=>`<button type="button" data-d="${d}" aria-pressed="false" aria-label="${n} runs">${icon(d,15)}</button>`).join('');for(const s of $('#sift').children)s.onclick=()=>{for(const o of $('#sift').children)o.setAttribute('aria-pressed',o===s);const d=s.dataset.d;for(const e of document.querySelectorAll('#list button'))e.hidden=!!d&&e.dataset.d!==d&&!(d==='easy'&&e.dataset.d==='novice');for(const h of document.querySelectorAll('#list h3')){let n=h.nextElementSibling,any=false;while(n&&n.tagName!=='H3'){any=any||!n.hidden;n=n.nextElementSibling}h.hidden=!any}$('#list').scrollTop=0};
   document.querySelectorAll('#list button').forEach(e=>{e.children[1].firstChild.textContent=L[+e.dataset.i].name;e.onclick=()=>choose(+e.dataset.i)});
+  invite = readRace(location.hash, L);
+  $('#origin').hidden = window.parent !== window;
+  $('#start').inert = false;
+  $('#start').classList.add('picking');
+  const i = invite ? L.indexOf(invite.course) : L.findIndex(c => c.name === kept.last);
+  choose(Math.max(0, i), true);
+  $('#list [aria-current=true]').scrollIntoView({block: 'nearest'});
+}
+
+export function setup() {
+  buildMap();
+  g.courses = M.map.courses.map(c => new Course(c));
+  const byRun = new Map(g.courses.map(course => [course.c, course]));
+  g.list = g.list.map(entry => byRun.get(entry.c));
+  if (invite) invite.course = byRun.get(invite.course.c);
   you=new Ride(100,100,0);you.sw=true;you.quick=true;big.setup(teleport,()=>act.map(false));ui.setup();trail.build();guy.setup({lift(){audio.start();audio.ride(you,false);audio.pop();if(!big.open)act.map(true)},over:big.over,leave:big.leave,spot:big.spot,land(){audio.land(4)},go:([x,z])=>teleport(x,z),tap(key){if(!big.open)act.map(true);else if(key)guy.leap(innerWidth/2,innerHeight/2);else big.say('Hold on to him, carry him over the mountain and let go.')}});$('#mini').onclick=()=>act.map(true);fig=new Figure(KIT.you);wake=new fx.Wake();wren=new Ride(100,100,0);wfig=new Figure(KIT.rival);wwake=new fx.Wake();for(let i=0;i<8;i++)crowd.push({r:new Ride(100,100,0),f:new Figure(someone(i),1),w:new fx.Wake(),on:false});Object.assign(g,{you,fig,wren,wfig,crowd});
   runGrid=new Map();M.map.runs.forEach((r,i)=>{if(!r.n)return;for(let k=0;k<r.p.length;k+=2){const q=(r.p[k]>>5)+(r.p[k+1]>>5)*512;(runGrid.get(q)||runGrid.set(q,[]).get(q)).push([r.p[k],r.p[k+1],i])}});
-  invite=readRace(location.hash,L);
-  $('#origin').hidden=window.parent!==window;
   DOCK=$('#dock').getAttribute('aria-label')||'';SAY=$('#dock .say').innerHTML;gear(invite?.sled??!!kept.sled,true);for(const k of['skis','sled','switch'])$('#'+k).onclick=()=>{$('#'+k).blur();gear(k==='switch'?!you.sled:k==='sled')};
-  const i=invite?L.indexOf(invite.course):L.findIndex(c=>c.name===kept.last);
-  choose(i<0?0:i,true);
-  if(invite)$('#list [aria-current=true]').scrollIntoView({block:'nearest'});
+  choose(g.pick, true);
   g.mode='start';overview(1);
   live.setup({g,pop,score,seat:town.seat,fallen:town.fallen,down(why,push){if(g.mode==='walk'){town.knock(push);pop('Down',why[0].toUpperCase()+why.slice(1),2,4)}else you.crash(why,push)},reach(x,z){if(g.mode==='ride')fig.plant(x*-you.f[2]+z*you.f[0]>0)}});
   {const e=$('#me');e.value=live.L.name;e.onchange=()=>{e.value=live.rename(e.value)};e.onkeydown=k=>{k.stopPropagation();if(k.key==='Enter'||k.key==='Escape')e.blur()}}$('#lift').onclick=()=>{$('#lift').blur();act.lift()};g.cam=kept.cam===1?1:0;$('#view').onclick=()=>{$('#view').blur();act.view()};$('#join').onclick=()=>{$('#join').blur();act.join()}}
@@ -45,7 +63,12 @@ const step=d=>{let i=g.pick;for(let k=0;k<g.list.length;k++){i=(i+d+g.list.lengt
 export function choose(i,now){const n=g.list.length;g.pick=i=(i+n)%n;const c=g.course=g.list[i];document.querySelectorAll('#list button').forEach(e=>{const on=+e.dataset.i===i;e.setAttribute('aria-current',on);if(on&&!now)e.scrollIntoView({block:'nearest',behavior:'smooth'})});
   if(!$('#race').disabled)$('#race').textContent=raceLabel();
   {const h=$('#sel h2');h.textContent=c.name;h.classList.remove('in');if(!now){void h.offsetWidth;h.classList.add('in')}const d=$('#badge');d.dataset.d=c.c.d;d.innerHTML=icon(c.c.d,14)+'<span></span>';d.lastChild.textContent=(DIFF[c.c.d]||'Run')+' · '+bumps(c);if(targetFor(c))d.lastChild.textContent='Friend challenge · '+d.lastChild.textContent;
-    else d.insertAdjacentHTML('beforeend',row(c.name)+`<span class="rank">${ranked(c.name)}</span>`)}$('#say').textContent=c.c.s||'';let st=0;for(let k=4;k<c.n;k++)st=Math.max(st,(c.y[k-4]-c.y[k])/(c.s[k]-c.s[k-4]||1));const b=kept.b[best(c)];$('#sums').innerHTML=ui.profile(c)+`<div class="fig4"><div><b>${mi(c.len)} mi</b><span>long</span></div><div><b>${ft(c.drop)} ft</b><span>down</span></div><div><b>${Math.round(Math.atan(st)*57.3)}°</b><span>steepest</span></div><div><b>${pace(c)}</b><span>average</span></div>${b?.t?`<div><b>${tm(b.t)}</b><span>your best</span></div>`:''}</div>`;sunny();light(time(c));
+    else d.insertAdjacentHTML('beforeend',row(c.name)+`<span class="rank">${ranked(c.name)}</span>`)}$('#say').textContent=c.c.s||'';
+  if (!you) {
+    if (targetFor(c)) $('#badge span').textContent = (invite.sled ? 'Sled' : 'Skis') + ' · ' + raceLabel();
+    return;
+  }
+  let st=0;for(let k=4;k<c.n;k++)st=Math.max(st,(c.y[k-4]-c.y[k])/(c.s[k]-c.s[k-4]||1));const b=kept.b[best(c)];$('#sums').innerHTML=ui.profile(c)+`<div class="fig4"><div><b>${mi(c.len)} mi</b><span>long</span></div><div><b>${ft(c.drop)} ft</b><span>down</span></div><div><b>${Math.round(Math.atan(st)*57.3)}°</b><span>steepest</span></div><div><b>${pace(c)}</b><span>average</span></div>${b?.t?`<div><b>${tm(b.t)}</b><span>your best</span></div>`:''}</div>`;sunny();light(time(c));
   // start: poised at the top, so that the picture has somebody in it
   place(you,c,HEAD(c),0);fig.hy=null;g.ov0=g.ov?{p:cp.clone(),t:ct.clone()}:null;g.ov=frameOf(c);g.ovt=now?1:0}
 function frameOf(c){const n=c.n-1,a=V(c.x[0],c.y[0],c.z[0]),b=V(c.x[n],c.y[n],c.z[n]),d=V(b.x-a.x,0,b.z-a.z);let L=d.length();let lo=1e9,hi=-1e9;d.normalize();const s=V(-d.z,0,d.x);for(let i=0;i<=n;i++){const q=(c.x[i]-a.x)*s.x+(c.z[i]-a.z)*s.z;lo=Math.min(lo,q);hi=Math.max(hi,q)}const mid=(lo+hi)/2,W=Math.max(L,(hi-lo)*1.2,520),C=V((a.x+b.x)/2,(a.y*.5+b.y*.5),(a.z+b.z)/2).addScaledVector(s,mid);const p=C.clone().addScaledVector(d,-W*.90-140);p.y=Math.max(C.y+W*.50+110,ground(clamp(p.x,20,SIZE-20),clamp(p.z,20,SIZE-20))+90);const t=C.clone().addScaledVector(d,W*.18);return{p,t,W,d}}
@@ -104,7 +127,14 @@ export const act={
 const fromTop=l=>{const x=l.top.x,z=l.top.z;let best=null,bd=1e9;for(const c of g.list){const q=c.near(x,z,null);if(c.len-q.s<350)continue;const d=Math.abs(q.d)+q.s*.08+(c.c.f?0:25);if(d<bd){bd=d;best=c}}return best};
 // how many others are here, and the two buttons under the little map
 let whoT=0;function who(dt){whoT-=dt;if(whoT>0)return;whoT=.4;const n=live.count(),out=live.around(),t=n?`${n} ${n===1?'other skier':'others'} here`:live.L.on?'Only you here right now':'';setT($('#who'),t);setT($('#whos'),n?`${n} ${n===1?'other skier is':'others are'} on the mountain now`:'');$('#join').hidden=!out.length;const near=out.filter(q=>q.mode!==live.CHAIR),q=near[0];setT($('#join span'),q&&near.length===1?'Join '+q.name:'Join someone');const riding=g.mode==='arrive'||g.mode==='lift';setT($('#lift span'),riding?'Another lift':'Ride a lift');setT($('#view span'),g.cam===1?'Third person':'First person');$('#view').hidden=g.mode==='walk'||g.mode==='lift';$('#switch').hidden=g.mode!=='ride'||!g.solo||!!g.pend}
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT'||e.target.closest?.('#duel,#origin')&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase();if(g.mode==='load')return;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&!(e.target.closest?.('button')&&k===' '&&g.mode==='start'&&e.target.id!=='race'))e.preventDefault();if(e.repeat)return;padInUse=false;K[k]=true;if(k===' '&&g.mode==='ride'&&!g.paused&&!big.open&&!you.air&&!you.down&&g.wait<=0)TK.pop=true;if(k==='x'){K.xTap=true;if(you?.air)TK.tap=true}
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT'||e.target.closest?.('#duel,#origin')&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase();if($('#race').disabled){
+    if (g.list && (k === 'arrowup' || k === 'arrowdown')) {
+      e.preventDefault();
+      step(k === 'arrowup' ? -1 : 1);
+    }
+    return;
+  }
+  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&!(e.target.closest?.('button')&&k===' '&&g.mode==='start'&&e.target.id!=='race'))e.preventDefault();if(e.repeat)return;padInUse=false;K[k]=true;if(k===' '&&g.mode==='ride'&&!g.paused&&!big.open&&!you.air&&!you.down&&g.wait<=0)TK.pop=true;if(k==='x'){K.xTap=true;if(you?.air)TK.tap=true}
   if(!g.paused&&!big.open&&town.key(k,e))return;if(k==='m'){act.map();return}if(big.open){if(k==='escape')act.map(false);return}
   if(g.paused){K[k]=false;if(k==='r'){act.hold(false);begin(g.solo,g.park)}else if(k==='n')toStart();else act.hold(false);return}
   if(g.mode==='start'){if(k===' '||k==='enter'){if(!e.target.closest?.('button')||e.target.closest('#picks'))act.start(),e.preventDefault()}else if(k==='arrowdown'||k==='arrowright')step(1);else if(k==='arrowup'||k==='arrowleft')step(-1);else if(k==='f')begin(true);else if(k==='b')gear(!you.sled);else if(k==='k')startPark();else if(k==='t')act.time();return}

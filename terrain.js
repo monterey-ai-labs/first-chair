@@ -54,6 +54,30 @@ void main(){vec3 v=camPos-wp;float d=length(v);v/=d;vec2 p=wp.xz;float in_=insid
   ${dye}
   o=vec4(air(col,wp),1.);}`;
 let mesh,inst,buf,uK={value:Q.K},uF={value:Q.treeFar},rtSun,mSun,uSun;
+// The first overview can draw with a flat detail map while the fine
+// ridges arrive. Swap it once without rebuilding the rest of the terrain.
+export function finishSnow(detail) {
+  const n = 2048;
+  const size = small ? n / 2 : n;
+  const r = target(size, size, {
+    type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter,
+    wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping,
+  });
+  r.texture.anisotropy = 16;
+  const t = tex(detail, n, n, T.RedFormat, T.FloatType);
+  const m = pass(`uniform sampler2D t;in vec2 uv;out vec4 o;float a(ivec2 p){return texelFetch(t,p&2047,0).r*.01;}void main(){ivec2 p=ivec2(gl_FragCoord.xy)*${small?2:1};o=vec4((a(p+ivec2(1,0))-a(p-ivec2(1,0)))/.024,(a(p+ivec2(0,1))-a(p-ivec2(0,1)))/.024,a(p),1.);}`, {t: {value: t}});
+  const previous = R.getRenderTarget();
+  try {
+    blit(m, r);
+    U.tN.value.dispose();
+    U.tN.value = r.texture;
+  } finally {
+    R.setRenderTarget(previous);
+    m.dispose();
+    t.dispose();
+  }
+}
+
 export function build(){
   const two=(a,n)=>small?tex(new Uint8Array(a.buffer),n,n,T.RGFormat,T.UnsignedByteType):tex(a,n,n,T.RedFormat,T.FloatType);U.tH.value=two(M.H,HN);U.tO.value=two(M.O,ON);if(M.D)U.tD.value=tex(M.D,SN,SN,T.RedFormat,T.FloatType);
   U.tS.value=tex(M.S,SN,SN,T.RGBAFormat,T.UnsignedByteType,{minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,anisotropy:8});
@@ -64,7 +88,7 @@ export function build(){
   // slopes with mip levels, so that far hills keep their mean tilt
   const G=n=>{const r=target(n,n,{format:T.RGFormat,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.ClampToEdgeWrapping,wrapT:T.ClampToEdgeWrapping});r.texture.anisotropy=8;return r};
   const mk=(n,c,t,q,of)=>{const r=G(n/q),m=pass(`uniform sampler2D t;in vec2 uv;out vec4 o;float a(ivec2 p){return ${of(`texelFetch(t,clamp(p,ivec2(0),ivec2(${n-1})),0)`)};}void main(){${q>1?`ivec2 p=ivec2(gl_FragCoord.xy)*2;vec2 s=vec2(0.);for(int i=0;i<4;i++){ivec2 e=p+ivec2(i&1,i>>1);s+=vec2(a(e+ivec2(1,0))-a(e-ivec2(1,0)),a(e+ivec2(0,1))-a(e-ivec2(0,1)));}o=vec4(s/${(8*c).toFixed(1)},0.,1.);`:`ivec2 p=ivec2(gl_FragCoord.xy);o=vec4((a(p+ivec2(1,0))-a(p-ivec2(1,0)))/${(2*c).toFixed(1)},(a(p+ivec2(0,1))-a(p-ivec2(0,1)))/${(2*c).toFixed(1)},0.,1.);`}}`,{t:{value:t}});blit(m,r);m.dispose();return r.texture};
-  {const n=2048,r=target(small?n/2:n,small?n/2:n,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping});r.texture.anisotropy=16;const t=tex(M.N,n,n,T.RedFormat,T.FloatType),m=pass(`uniform sampler2D t;in vec2 uv;out vec4 o;float a(ivec2 p){return texelFetch(t,p&2047,0).r*.01;}void main(){ivec2 p=ivec2(gl_FragCoord.xy)*${small?2:1};o=vec4((a(p+ivec2(1,0))-a(p-ivec2(1,0)))/.024,(a(p+ivec2(0,1))-a(p-ivec2(0,1)))/.024,a(p),1.);}`,{t:{value:t}});blit(m,r);m.dispose();t.dispose();U.tN.value=r.texture;M.N=null}
+  U.tN.value = tex(new Float32Array(1), 1, 1, T.RedFormat, T.FloatType);
   U.tG.value=mk(HN,2,U.tH.value,small?2:1,hOf);U.tOG.value=mk(ON,32,U.tO.value,small?2:1,oOf);
   const g=new T.InstancedBufferGeometry(),N=CELLS+1,P=new Float32Array(N*N*2),I=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){P[(j*N+i)*2]=i/CELLS;P[(j*N+i)*2+1]=j/CELLS}
   for(let j=0;j<CELLS;j++)for(let i=0;i<CELLS;i++){const a=j*N+i;(i+j)&1?I.push(a,a+N,a+1,a+1,a+N,a+N+1):I.push(a,a+N,a+N+1,a,a+N+1,a+1)}
