@@ -40,7 +40,10 @@ export function ease_(i,dt){const y=g.you;if(!ready||!g.solo||g.done||g.bot&&!ca
   if(y.down){calm.on=0;return i}if(i.tuck>.3||i.jump){calm.on=0;y.parked=false;return i}calm.d+=y.speed*dt;
   if(calm.on===1){const want=calm.d<6.5?2.15:2.15*Math.max(0,1-(calm.d-6.5)/6.5),t=i.steer;y.yaw-=t*.7*dt;y.f=yaw2(y.yaw);const w=Math.max(.0,want),k=1-Math.exp(-dt*6),v=mix(Math.min(y.speed,3),w,k);y.v=[y.f[0]*v,y.v[1]*.5,y.f[2]*v];i.steer=t*.2;i.brake=0;y.parked=true;if(calm.d>6&&v<.22){calm.on=2;y.v=[0,0,0]}return i}
   const t=i.steer;i.steer=0;i.brake=0;y.parked=true;if(Math.abs(t)>.15){y.yaw-=t*1.5*dt;y.f=yaw2(y.yaw);const k=(folk.now.t*2.2|0);if(k!==calm.k){calm.k=k;folk.step('snow',.12)}}y.v=[0,0,0];return i}
-let rival=null;const race=()=>{const c=g.course;if(rival&&!rival.gone)rival.drop();rival=null;if(g.mode==='walk')leave();g.pend=false;top=null;g.mode='ride';g.solo=false;calm.on=0;offer([]);K.fig().show(true);K.toRun()};
+let rival=null;const race=()=>{
+  // The unload ramp may sit on a different run. Race the course the player picked.
+  if(top){g.course=top.name;g.pick=g.list.indexOf(g.course);g.roam=false}
+  if(rival&&!rival.gone)rival.drop();rival=null;if(g.mode==='walk')leave();g.pend=false;top=null;g.mode='ride';g.solo=false;calm.on=0;offer([]);K.fig().show(true);K.toRun()};
 export function riding(dt){if(!ready)return;const you=g.you;me.on=true;me.p=you.p;me.speed=you.speed;me.yaw=you.yaw;const P=K.fig().P;me.eye=P.top?[P.top[0],P.top[1]-.12,P.top[2]]:you.p;me.skis=true;
   if(W&&W.free){W.free+=dt;const e=ease(clamp((W.free-.7)/2.0,0,1));if(e<1){const f=you.f;W.cp.x+=you.v[0]*dt*.92;W.cp.z+=you.v[2]*dt*.92;W.cp.y=Math.max(W.cp.y+you.vyS*dt*.9,snow(W.cp.x,W.cp.z)+1);const p=cam.position.clone(),q=cam.quaternion.clone();cam.position.lerpVectors(W.cp,p,e);cam.quaternion.slerpQuaternions(W.cq,q,e)}else W.free=0;
     }
