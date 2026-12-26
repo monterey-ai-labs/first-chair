@@ -72,10 +72,12 @@ header label{display:block;margin-top:9px;font-size:14px;color:var(--dim)}#me{fo
 /* results and pause */
 #end,#hold{position:fixed;inset:0;z-index:3;padding:var(--gap);display:flex;align-items:center;font-variant-numeric:tabular-nums;pointer-events:none}#hold{pointer-events:auto;background:#0d1a2b33;justify-content:center;z-index:4}
 .card{border-radius:20px;padding:24px;max-width:100%;max-height:100%;overflow-y:auto;pointer-events:auto;animation:card .35s ease-out}@keyframes card{from{transform:translateY(10px);opacity:0}}
+/* The steering surface sits at 4 on phones. Let the entire card take taps. */
+#end{z-index:6}
 #end .card{width:450px}.card{background:#0f1e33b3}#end .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}#end .top>div:first-child{padding-bottom:14px}#end h2{font-size:25px;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}#end .by{margin-top:3px;color:var(--dim)}
 #podium{display:flex;align-items:flex-end;flex:none}#podium div{width:70px;text-align:center}#podium canvas{display:block;width:80px!important;height:105px!important;margin:0 -5px -11px;position:relative;z-index:1}#podium b{display:block;font-weight:500;font-size:14px;padding-top:9px;color:var(--dim);background:#ffffff1f}#podium .one b{height:46px;border-radius:8px 8px 0 0;background:#ffffff33}#podium .two b{height:30px;border-radius:0 8px 0 0}
 #end dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-top:16px}#end dd{font-size:18px}#end dt{font-size:13px;color:var(--dim)}#end dl>div{display:flex;flex-direction:column}#end dl .best dt{color:#fff}
-#end .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}#end .go button{padding:0 13px;font-size:14px}#end .go kbd,.acts kbd{margin:0 0 0 .4em}
+#end .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}#end .go button{padding:0 10px;font-size:14px}#end .go kbd,.acts kbd{margin:0 0 0 .4em}
 #hold h2{font-size:22px}#hold .card{width:430px}.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}.acts button{padding:0 10px}.keys{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
 .end :is(#back,#dial,#pts,#clock,#track,#trail,#pop,#tip){opacity:0!important;transition:none}
 #veil{position:fixed;inset:0;background:#eef4fb;pointer-events:none;opacity:0;transition:opacity .35s}#veil.on{opacity:1}
@@ -137,7 +139,7 @@ html.look,html.look *{cursor:move!important}
  #pop b{font-size:20px}
 }
 @media(max-width:405px){#park svg{display:none}#acts button{padding:0 8px;font-size:13px}#sums .fig4{padding:8px;gap:11px}}
-@media(max-height:560px) and (pointer:coarse){
+@media(max-height:560px) and (pointer:coarse) and (orientation:landscape){
  .ride:not(.walk,.arrive) #tip.on{top:calc(100% - 64px);max-width:42vw}
  #quick{gap:4px}
  #quick button{height:32px;font-size:12px}
@@ -171,7 +173,7 @@ html:has(#hold:not([hidden])) :is(#hud,#quick,#touch,#ask,#subs){visibility:hidd
  #sums{margin-top:7px}
  #acts{margin-top:10px}
 }
-@media(max-height:565px){
+@media(max-height:565px) and (orientation:landscape){
  .ride:not(.walk,.arrive) #tip.on{bottom:14px;max-width:43vw}
  #start #src{font-size:9px;line-height:1.2;max-width:56vw}
  #acts{margin-top:8px}
@@ -210,3 +212,80 @@ html:has(#hold:not([hidden])) :is(#hud,#quick,#touch,#ask,#subs){visibility:hidd
 #quick #switch{white-space:nowrap}
 @media(max-width:760px){#gear{margin-top:8px}#gear button{height:32px}}
 @media(max-height:565px){#gear{margin-top:6px}#gear button{height:28px;font-size:13px}}
+
+/* Keep the name field clear of the run list when the menu is stacked. */
+@media (max-width: 760px) and (orientation: portrait) {
+  header label { margin-top: 2px; }
+  #picks { top: 99px; }
+  #start:has(#whos:not(:empty)) #picks { top: 122px; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  #src { font-size: 10px; line-height: 1.2; right: 110px; }
+  #dock { transform: scale(.78); transform-origin: bottom right; }
+  #sel { bottom: 124px; }
+  #badge .rank { display: none; }
+  #acts {
+    display: grid;
+    grid-template-columns: auto auto auto 34px;
+    gap: 3px;
+  }
+  #acts button { padding-inline: 3px; line-height: 1.1; }
+  #acts #park, #acts #sun { justify-content: center; }
+  #acts #sun { width: 34px; }
+}
+@media (max-width: 420px) and (max-height: 640px) {
+  #sums { display: none; }
+}
+
+/* A private challenge, offered only at the finish. */
+#origin {
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffffe0;
+  padding: 8px 2px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#origin:hover { text-decoration: underline; }
+#duel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0 0;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+#duel p { flex: 1 1 90px; }
+#duel strong { font-weight: 600; }
+#duel span { display: block; font-size: 13px; color: var(--dim); }
+#duel button {
+  height: 42px;
+  padding: 0 15px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid #ffffff66;
+  border-radius: 22px;
+  background: #ffffff14;
+}
+#duel button:hover { background: #ffffff2e; }
+#duel label { width: 100%; font-size: 13px; }
+#duel input {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  margin-top: 5px;
+  background: var(--glass);
+  color: #fff;
+  border-radius: 8px;
+  padding: 9px;
+  font: inherit;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+@media (max-width: 420px), (max-height: 590px) {
+  #end .card { padding: 16px; }
+  #end .go { margin-top: 12px; }
+  #duel button { padding: 0 12px; }
+}

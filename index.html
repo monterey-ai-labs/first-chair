@@ -19,7 +19,13 @@
 </div>
 <div id="touch" hidden><div id="stick"></div><button class="map" type="button">Map</button><button data-k="brake"><span>Brake</span><span>Back</span></button><button data-k="tuck"><span>Tuck</span><span>Front</span></button><button data-k="jump"><span>Jump</span><span>Cross</span></button><button data-k="grab">Grab</button></div>
 <div id="quick"><p id="who"></p><button id="lift" type="button"><kbd>L</kbd><span>Ride a lift</span></button><button id="view" type="button"><kbd>V</kbd><span>First person</span></button><button id="tricks" type="button"><kbd>?</kbd><span>Trick guide</span></button><button type="button" id="quickCross" hidden><kbd>X</kbd>Cross skis</button><button id="switch" type="button" hidden><kbd>B</kbd><span>Switch to sled</span></button><button id="join" type="button" hidden><kbd>J</kbd><span></span></button></div>
-<section id="end" hidden><div class="card"><div class="top"><div><h2></h2><p class="by"></p></div><div id="podium" aria-hidden="true"></div></div><dl></dl><p class="go"></p></div></section>
+<section id="end" hidden><div class="card"><div class="top"><div><h2></h2><p class="by"></p></div><div id="podium" aria-hidden="true"></div></div><dl></dl>
+  <div id="duel" hidden>
+    <p><strong></strong><span></span></p>
+    <button type="button" aria-live="polite">Challenge a friend</button>
+    <label hidden>Copy your challenge link<input readonly type="text" spellcheck="false"></label>
+  </div>
+  <p class="go"></p></div></section>
 <div id="big" hidden><canvas id="bigc"></canvas><button id="here" type="button" aria-label="You. Drag to move yourself" hidden><canvas></canvas></button><div id="bigtag" hidden></div><p id="bigsay" role="status"></p><button id="bigx" type="button">Back <kbd>M</kbd></button><div id="bigbar"><button id="bigl" type="button" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2.300 5.200M5 6v6h6"/></svg></button><button id="bigr" type="button" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 0-2.300 5.200M19 6v6h-6"/></svg></button><button id="bigin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="bigout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></div>
 <div id="hold" hidden><div class="card"><h2>Paused</h2><div class="acts"><button data-a="go" class="main" type="button">Keep skiing <kbd>space</kbd></button><button data-a="again" type="button">Start over <kbd>R</kbd></button><button data-a="map" type="button">Drop in somewhere <kbd>M</kbd></button><button data-a="runs" type="button">Pick another run <kbd>N</kbd></button></div>
   <section id="guide"><h3>Air tricks</h3>
@@ -30,7 +36,7 @@
   <p class="pad">Controller &nbsp; A / ✕ jumps and crosses skis in the air. Use the stick to rotate and the bumpers to grab.</p></section>
   <p class="keys"><span><kbd>←</kbd><kbd>→</kbd> turn</span><span><kbd>↑</kbd> tuck</span><span><kbd>↓</kbd> brake</span><span><kbd>space</kbd> jump</span><span class="skiing"><kbd>X</kbd> backwards</span><span><kbd>B</kbd> skis or sled</span><span><kbd>V</kbd> view</span><span><kbd>L</kbd> ride a lift</span><span><kbd>J</kbd> join a skier</span><span><kbd>F</kbd> shove</span><span><kbd>T</kbd> time of day</span><span><kbd>U</kbd> sound</span></p></div></div>
 <main id="start">
-  <header><div><h1>First Chair</h1><p>Heavenly, Lake Tahoe</p><label for="me">Skiing as <input id="me" maxlength="16" autocomplete="off" spellcheck="false"></label><p id="whos" role="status"></p></div></header>
+  <header><div><h1>First Chair <a id="origin" href="https://opentoken2.vercel.app/p/first-chair" rel="noopener noreferrer" target="_blank" hidden>on OpenToken ↗</a></h1><p>Heavenly, Lake Tahoe</p><label for="me">Skiing as <input id="me" maxlength="16" autocomplete="off" spellcheck="false"></label><p id="whos" role="status"></p></div></header>
   <nav id="picks" aria-label="Runs"><div id="sift" role="group" aria-label="Show runs"></div><div id="list"></div></nav>
   <section id="sel"><div id="badge"></div><h2></h2><p id="say"></p><div id="sums"></div>
     <div id="gear" role="group" aria-label="Skis or sled"><button type="button" id="skis" aria-pressed="true">Skis</button><button type="button" id="sled" aria-pressed="false">Sled</button></div>

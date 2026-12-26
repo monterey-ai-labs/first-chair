@@ -14,6 +14,7 @@ Plain JavaScript modules and three.js. No build step.
 |---|---|
 | `main.js` | starts everything and draws each frame |
 | `game.js` | runs, races, points, keys, the camera |
+| `challenge.js` | share a finish time or race a friend’s target on the same run |
 | `ride.js` | how skis and the sled move over snow |
 | `air.js`, `park.js` | tricks, and the three jumps on Groove Park |
 | `skier.js`, `body.js` | bodies and how they move |
