@@ -1,3 +1,6 @@
+import {HANDS,addHands} from './hands.js';
+import {FIT,TAILOR,tailoring,addCollar} from './clothing.js';
+import {attachFace,riderLook} from './faces.js';
 // The body on the skis. Boots are fixed to skis, skis lie on the snow; hips, knees, back and arms find their places from there.
 import {T,U,mat,scene,shade} from './core.js';import {NOISE,LIGHT} from './glsl.js';import {M,snow,clamp,mix,sst,small} from './data.js';import {J,BONES} from './skeleton.js';import * as rocks from './rocks.js';import {Tumble} from './tumble.js';
 export const add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>{const l=Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]},lerp=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
@@ -7,6 +10,41 @@ const NB=20;export const B=Object.fromEntries(BONES.map((b,i)=>[b,i]));let geo=[
 export const frame=(d,s)=>{const y=nrm(d),x=nrm(cross(y,s)),z=cross(x,y);return[x,y,z]};
 const ENDS={pelvis:['pelvis','spine',[0,0,1]],spine:['spine','chest',[0,0,1]],chest:['chest','neck',[0,0,1]],head:['neck','top',[0,0,1]]};for(const s of'RL'){Object.assign(ENDS,{['uarm'+s]:['sh'+s,'el'+s,[0,-.25,1]],['farm'+s]:['el'+s,'wr'+s,[0,-.25,1]],['hand'+s]:['wr'+s,'hand'+s,[0,-.25,1]],['thigh'+s]:['hip'+s,'knee'+s,[0,0,1]],['shin'+s]:['knee'+s,'ankle'+s,[0,0,1]],['foot'+s]:['ankle'+s,'toe'+s,[0,1,0]]})}
 export const REST={};for(const b in ENDS){const[a,c,s]=ENDS[b];REST[b]={o:J[a],f:frame(sub(J[c],J[a]),s)}}
+// Carry the roll of each sleeve through the elbow into the cuff. Taking a
+// fresh cross product against the chest at each joint used to flip the
+// glove when a forearm pointed straight ahead (cups, poles, a wave).
+export function sleeve(f,side,shoulder,elbow,wrist,handDir,palm){
+  const m=f.m;
+  function swing(name,parent,start,end,hint){
+    const rest=REST[name],i=16*B[parent];
+    const rotate=([x,y,z])=>[
+      x*m[i]+y*m[i+4]+z*m[i+8],
+      x*m[i+1]+y*m[i+5]+z*m[i+9],
+      x*m[i+2]+y*m[i+6]+z*m[i+10]
+    ];
+    const a=rotate(rest.f[1]),b=nrm(sub(end,start)),z=rotate(rest.f[2]);
+    // Shortest rotation taking a to b, applied to the perpendicular z.
+    const c=1+dot(a,b);
+    let back=c>.0001?nrm(add(z,add(a,b),-dot(z,b)/c)):z;
+    if(hint){
+      const goal=sub(hint,mul(b,dot(hint,b)));
+      const roll=Math.atan2(dot(cross(back,goal),b),dot(back,goal));
+      back=turn(back,b,clamp(roll,-1.33,1.33)*Math.min(1,len(goal)*3));
+    }
+    f.bone(name,start,end,back);
+  }
+  const upper='uarm'+side,lower='farm'+side;
+  swing(upper,'chest',shoulder,elbow);
+  swing(lower,upper,elbow,wrist);
+  const fore=nrm(sub(wrist,elbow)),cos=dot(fore,handDir);
+  // Limit wrist flexion when the target passes behind the hand.
+  if(cos<.51){
+    const tangent=sub(handDir,mul(fore,cos));
+    handDir=nrm(add(fore,nrm(tangent),1.68));
+  }
+  swing('hand'+side,lower,wrist,add(wrist,handDir,.1),palm&&mul(cross(palm,handDir),side==='R'?1:-1));
+  return handDir;
+}
 export function gear(sled=false){ // skis and poles, each in its own place: bones 16..19. or the sled, all of it on bone 16
   const P=[],N=[],C=[],AO=[],BO=[],I=[];const vert=(p,n,m,b,ao=1)=>{P.push(...p);N.push(...n);C.push(m);AO.push(ao);BO.push(b);return P.length/3-1},quad=(a,b,c,d)=>I.push(a,b,c,a,c,d);
   const box=(b,m,x0,x1,y0,y1,z0,z1)=>{const f=(a,c,d,e)=>{const n=nrm(cross(sub(c,a),sub(e,a)));const i=[a,c,d,e].map(p=>vert(p,n,m,b,.9));quad(...i)};f([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]);f([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]);f([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]);f([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]);f([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0])};
@@ -32,16 +70,37 @@ export function gear(sled=false){ // skis and poles, each in its own place: bone
 function coarse(A,N,X,BI,W,I,n,nf,cell){const id=new Map(),to=new Uint32Array(A.length/3),c=[];let k=0;for(let i=0;i<to.length;i++){let q=-1;if(i<n){const a=N[i*3],b=N[i*3+1],d=N[i*3+2],e=Math.abs(a)>Math.abs(b)&&Math.abs(a)>Math.abs(d)?(a>0?0:1):Math.abs(b)>Math.abs(d)?(b>0?2:3):d>0?4:5,key=[Math.round(A[i*3]/cell),Math.round(A[i*3+1]/cell),Math.round(A[i*3+2]/cell),X[i*4],BI[i*4],e].join();q=id.get(key)??-1;if(q<0)id.set(key,k)}if(q<0){q=k++;c.push([i,0,0,0,0,0,0,0])}to[i]=q;const o=c[q];for(let j=0;j<3;j++){o[1+j]+=A[i*3+j];o[4+j]+=N[i*3+j]}o[7]++}
   const a=new Float32Array(k*3),m=new Float32Array(k*3),x=new Uint8Array(k*4),bi=new Uint8Array(k*4),w=new Uint8Array(k*4),out=[];c.forEach((o,q)=>{const l=Math.hypot(o[4],o[5],o[6])||1;for(let j=0;j<3;j++){a[q*3+j]=o[1+j]/o[7];m[q*3+j]=o[4+j]/l}for(let j=0;j<4;j++){x[q*4+j]=X[o[0]*4+j];bi[q*4+j]=BI[o[0]*4+j];w[q*4+j]=W[o[0]*4+j]}});
   const seen=new Set();for(let i=0;i<I.length;i+=3){const p=to[I[i]],q=to[I[i+1]],r=to[I[i+2]];if(p===q||q===r||r===p)continue;if(i<nf){const key=[p,q,r].sort((a,b)=>a-b).join();if(seen.has(key))continue;seen.add(key)}out.push(p,q,r)}return[a,m,x,bi,w,new Uint32Array(out)]}
-export function build(){const u=M.skier,dv=new DataView(u.buffer,u.byteOffset);let o=0;const kits=[gear(),gear(true),{P:[],N:[],C:[],AO:[],BO:[],I:[]}],more=[];for(let l=0;l<2;l++){const n=dv.getUint32(o,true),f=dv.getUint32(o+4,true);o+=8;if(small&&!l){o+=n*17+f*12;continue}const s=k=>{const r=u.slice(o,o+k);o+=k;return r};const p=new Int16Array(s(n*6).buffer),nn=new Int8Array(s(n*3).buffer),m=s(n),ao=s(n),bi=s(n*3),w=s(n*3),ix=new Uint32Array(s(f*12).buffer);
+export function build(){const u=M.skier,dv=new DataView(u.buffer,u.byteOffset);let o=0;const kits=[gear(),gear(true),{P:[],N:[],C:[],AO:[],BO:[],I:[]}],more=[];
+  for(const g of kits){addCollar(g);g.hands=addHands(g)}
+  for(let l=0;l<2;l++){const n=dv.getUint32(o,true),f=dv.getUint32(o+4,true);o+=8;if(small&&!l){o+=n*17+f*12;continue}const s=k=>{const r=u.slice(o,o+k);o+=k;return r};const p=new Int16Array(s(n*6).buffer),nn=new Int8Array(s(n*3).buffer),m=s(n),ao=s(n),bi=s(n*3),w=s(n*3),indices=new Uint32Array(s(f*12).buffer);
+    // The old full-face cover and the new neck tube use the same material.
+    let end=0;
+    for(let i=0;i<indices.length;i+=3){
+      if(m[indices[i]]===8)continue;
+      for(let j=0;j<3;j++)indices[end++]=indices[i+j];
+    }
+    const ix=indices.subarray(0,end);
     // on skis at every size. on the sled, and with nothing at all (sitting on the lift with the sled in his lap), only the best one
     for(const[e,g]of kits.entries()){if(e&&l!==(small?1:0))continue;const k=n+g.P.length/3;
-    const A=new Float32Array(k*3),N=new Float32Array(k*3),X=new Uint8Array(k*4),BI=new Uint8Array(k*4),W=new Uint8Array(k*4);for(let i=0;i<n*3;i++){A[i]=p[i]/16000;N[i]=nn[i]/127}for(let i=0;i<n;i++){X[i*4]=m[i];X[i*4+1]=ao[i];for(let e=0;e<3;e++){BI[i*4+e]=bi[i*3+e];W[i*4+e]=w[i*3+e]}}A.set(g.P,n*3);N.set(g.N,n*3);for(let i=n;i<k;i++){X[i*4]=g.C[i-n];X[i*4+1]=g.AO[i-n]*255;BI[i*4]=g.BO[i-n];W[i*4]=255}
+    const A=new Float32Array(k*3),N=new Float32Array(k*3),X=new Uint8Array(k*4),BI=new Uint8Array(k*4),W=new Uint8Array(k*4);for(let i=0;i<n*3;i++){A[i]=p[i]/16000;N[i]=nn[i]/127}for(let i=0;i<n;i++){X[i*4]=m[i];X[i*4+1]=ao[i];for(let e=0;e<3;e++){BI[i*4+e]=bi[i*3+e];W[i*4+e]=w[i*3+e]}}A.set(g.P,n*3);N.set(g.N,n*3);for(let i=n;i<k;i++){X[i*4]=g.C[i-n];X[i*4+1]=g.AO[i-n]*255;BI[i*4]=g.BO[i-n];if(i-n>=g.hands.first)X[i*4+2]=g.hands.digit[i-n-g.hands.first];W[i*4]=255}
     const I=new Uint32Array(ix.length+g.I.length);I.set(ix);for(let i=0;i<g.I.length;i++)I[ix.length+i]=g.I[i]+n;const put=(A,N,X,BI,W,I)=>{const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(A,3));G.setAttribute('normal',new T.BufferAttribute(N,3));G.setAttribute('info',new T.BufferAttribute(X,4));G.setAttribute('bi',new T.BufferAttribute(BI,4));G.setAttribute('bw',new T.BufferAttribute(W,4,true));G.setIndex(new T.BufferAttribute(I,1));G.boundingSphere=new T.Sphere(new T.Vector3(),1e6);(e?more:geo).push(G)};put(A,N,X,BI,W,I);if(small&&!e)put(...coarse(A,N,X,BI,W,I,n,ix.length,.03))}}geo.push(...more);M.skier=null}
-const VS=`in vec3 position,normal;in vec4 info,bw,bi;uniform mat4 projectionMatrix,viewMatrix;uniform mat4 bones[${NB}];uniform vec2 flap;out vec3 wp,nn,rp,rn;flat out float mt;out float ao;void main(){ivec3 b=ivec3(bi.xyz+.5);mat4 m=bones[b.x]*bw.x+bones[b.y]*bw.y+bones[b.z]*bw.z;vec3 q=position;if(info.x<.5||info.x>1.5&&info.x<2.5){float y=q.y*31.+q.x*17.,s=sin(y-flap.x)+.6*sin(y*1.9+q.z*23.-flap.x*1.37+1.);q+=normal*s*flap.y*smoothstep(-.12,.10,normal.z)*(info.x<.5?smoothstep(1.42,1.02,q.y)+.5*smoothstep(.22,.40,abs(q.x)):.8*smoothstep(.95,.45,q.y));}wp=(m*vec4(q,1.)).xyz;nn=mat3(m)*normal;rp=position;rn=normal;mt=info.x;ao=mix(1.,info.y/255.,.8);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`;
-const FS=NOISE+LIGHT+`uniform vec3 c0,c1,c2,c3;uniform float dust,hide;in vec3 wp,nn,rp,rn;flat in float mt;in float ao;out vec4 o;
+const VS=FIT+HANDS+`in vec3 position,normal;in vec4 info,bw,bi;uniform mat4 projectionMatrix,viewMatrix;uniform mat4 bones[${NB}];uniform vec2 flap;uniform float chair;out vec3 wp,nn,rp,rn;flat out float mt;out float ao;void main(){if((info.x==27.&&chair<.5)||(chair>.5&&(info.x==4.||bi.x>=18.))){
+    gl_Position=vec4(2.,2.,2.,1.);return;
+  }
+  ivec3 b=ivec3(bi.xyz+.5);mat4 m=bones[b.x]*bw.x+bones[b.y]*bw.y+bones[b.z]*bw.z;vec3 q=fitGear(position,info.x);
+  vec3 norm=normal;
+  if(info.x==27.){
+    fingersAtWrist(q,norm,b.x,int(info.z+.5));
+    float t=smoothstep(-.43,.25,position.y);
+    m=bones[b.x-1]*(1.-t)+bones[b.x]*t;
+  }
+  if(info.x==6.||info.x==7.)q=goggles(position,norm,chair>.5,false);
+  if(info.x==8.)m=collarPose(bones[2],bones[3],q.y);
+  if(info.x<.5||info.x>1.5&&info.x<2.5){float y=q.y*31.+q.x*17.,s=sin(y-flap.x)+.6*sin(y*1.9+q.z*23.-flap.x*1.37+1.);q+=normal*s*flap.y*smoothstep(-.12,.10,normal.z)*(info.x<.5?smoothstep(1.42,1.02,q.y)+.5*smoothstep(.22,.40,abs(q.x)):.8*smoothstep(.95,.45,q.y));}wp=(m*vec4(q,1.)).xyz;nn=mat3(m)*norm;rp=info.x==27.?q:position;rn=norm;mt=info.x==27.?4.:info.x;ao=mix(1.,info.y/255.,.8);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`;
+const FS=NOISE+LIGHT+TAILOR+`uniform vec3 c0,c1,c2,c3;uniform float dust,hide;in vec3 wp,nn,rp,rn;flat in float mt;in float ao;out vec4 o;
 void main(){float k=floor(mt+.5);if(hide>2.5&&k<16.)discard;if(hide>.5&&!(hide==1.25&&(k==2.||k==3.))&&k!=4.&&k<10.&&!(k==0.&&rp.z<-.30&&hide<1.5))discard;vec3 n=normalize(nn),v=normalize(camPos-wp),a=c0;float ro=.72,f0=.04,wr=.12,d=distance(wp,camPos);float fine=1.-smoothstep(3.,9.,d);
-  if(k==0.){float zip=step(rn.z,-.2)*step(abs(rp.x),.24);a=c0;a*=1.-.55*smoothstep(.0045,.002,abs(abs(rp.x)-.0))*zip;float yo=1.262+.10*abs(rp.x)+.35*max(0.,-rp.z-.05);a*=1.-.22*smoothstep(.0035,.0015,abs(rp.y-yo))*step(abs(rp.x),.2);if(rp.z<-.47)a=c0*.55;ro=.74;f0=.035;}
-  else if(k==2.){a=c2;ro=.82;f0=.03;a*=1.-.25*smoothstep(.003,.001,abs(abs(rp.x)-.205));}
+  if(k==0.){shell(a,ro,rp,rn,c1,fine,.50);if(rp.z<-.47)a=c0*.55;f0=.035;}
+  else if(k==2.){a=c2;ro=.82;f0=.03;pants(a,rp,rn,fine);}
   else if(k==3.){a=mix(vec3(.028),vec3(.055),step(.17,rp.y));if(rp.y>.10&&rp.y<.30&&fract(rp.y*17.)<.28)a=vec3(.20);ro=.42;f0=.05;wr=0.;}
   else if(k==4.){a=vec3(.024,.023,.022);ro=.7;}
   else if(k==5.){a=c3;ro=.46;f0=.045;wr=0.;}
@@ -53,8 +112,13 @@ void main(){float k=floor(mt+.5);if(hide>2.5&&k<16.)discard;if(hide>.5&&!(hide==
   if(k>=16.){ro=.34;f0=.06;wr=0.;if(k==16.)a=vec3(.82,.044,.014);
     if(k==17.||k==18.){float wood=vn3(vec3(rp.x*77.,rp.y*8.,rp.z*3.));a=(k==17.?vec3(.62,.268,.068):vec3(.88,.52,.16))*(.83+.25*wood+.04*sin(rp.x*1020.+wood*9.));}
     if(k==19.){a=vec3(1.,.60,.043);ro=.28;}if(k==20.){a=vec3(.29,.34,.4);ro=.18;f0=.48;}if(k==21.){a=vec3(.012,.022,.041);ro=.73;}}
-  if(k<5.||k==8.){vec3 q=rp*900.;float w=sin(q.x+q.y*.4)*sin(q.y-q.z*.4)*fine*(1.-smoothstep(1.4,3.4,d));a*=1.+.10*w;vec3 g=vec3(vn3(rp*46.)-.5,vn3(rp*46.+9.)-.5,vn3(rp*46.+21.)-.5);n=normalize(n+g*.13*fine);}
-  float dg=vn3(rp*70.)*.55+vn3(rp*19.)*.45,sn=k<10.?smoothstep(.70,.92,dg+(.50-rp.y)*.75*step(rp.y,.62)*(.55+.9*dust)+max(0.,dust-.55)*.34*(.5+.5*rn.y))*(rp.y<.62?.8:.55):0.;if(k==10.)sn=smoothstep(.60,.80,vn3(rp*vec3(40.,1.,9.))*.8+vn3(rp*70.)*.2+.22*dust);
+  if(k>=4.&&k<=8.)trimGear(a,ro,k,rp,rn,c3,fine);
+  if(k<5.||k==8.){vec3 q=rp*900.;float w=sin(q.x+q.y*.4)*sin(q.y-q.z*.4)*fine*(1.-smoothstep(1.4,3.4,d));a*=1.+.10*w;vec3 g=vec3(vn3(rp*46.)-.5,vn3(rp*46.+9.)-.5,vn3(rp*46.+21.)-.5);n=normalize(n+g*.072*fine);}
+  float dg=vn3(rp*95.)*.59+vn3(rp*27.)*.41;
+  float powder=clamp(dust,0.,1.);
+  float snowLine=1.-smoothstep(.16,.59,rp.y);
+  float sn=k<5.?smoothstep(.82,.99,dg+snowLine*.12+powder*.22)*(.07+.31*snowLine+.44*powder):0.;
+  if(k==10.)sn=smoothstep(.62,.82,vn3(rp*vec3(40.,1.,9.))*.8+vn3(rp*70.)*.2+.22*dust);
   if(k!=7.){a=mix(a,vec3(.85,.89,.93),sn);ro=mix(ro,.9,sn);}
   float s=shadow(wp,n,wp.y-3.);vec3 c=lit(a,n,v,ro,f0,s,ao,wr);
   if(k==7.){vec3 r=reflect(-v,n);float F=.30+.7*pow(1.-max(dot(n,v),0.),4.);vec3 e=r.y<.02?mix(amb(vec3(0.,-1.,0.)),skyAt(r,2.),smoothstep(-.1,.05,r.y)):skyAt(r,2.);c=mix(vec3(.02),e*mix(vec3(1.25,.62,.22),vec3(.35,.7,1.2),clamp(n.y*1.2+.45+n.x*.3,0.,1.)),F)+sunCol*s*pow(max(dot(r,sunDir),0.),260.)*3.;}
@@ -65,10 +129,12 @@ const COL=[[.028,.029,.033],[.022,.040,.075],[.16,.15,.135],[.055,.062,.036],[.1
 // how somebody skis. wide: feet, deep: how far he sinks, lean: how far he lies in, ang: hip into the hill, quiet: chest kept down the hill, wedge: a beginner's plough
 const Y0={wide:1,deep:1,tall:0,lean:.90,ang:1,quiet:1,fold:0,arms:[0,0,0],pole:0,beat:1,gawk:0,wedge:0,size:1,seed:0};
 const WAYS=[{},{wide:1.35,deep:.45,tall:.012,lean:.62,ang:.4,quiet:.55,fold:-.06,arms:[.05,.05,.0],beat:.85,gawk:1.6,size:.97},{wide:.82,deep:1.15,lean:.94,ang:1.3,arms:[.02,.02,.03],beat:1.1,size:1.02},{wide:1.6,deep:.25,tall:.0,lean:.45,ang:.2,quiet:.3,fold:.10,arms:[.09,.09,.04],beat:.8,gawk:1.2,wedge:1,size:.94},{wide:1.2,deep:1.3,tall:-.03,lean:.96,ang:1.15,fold:.08,arms:[-.02,-.03,.02],beat:1.05,size:1.05},{wide:1.05,deep:.7,tall:.018,lean:.74,ang:.7,quiet:.8,fold:-.10,arms:[-.04,-.08,-.06],pole:.35,beat:.9,gawk:1,size:1.03},{wide:1.5,deep:.5,tall:-.02,lean:.55,ang:.3,quiet:.4,fold:.16,arms:[.06,.0,.06],beat:.9,gawk:.6,wedge:.7,size:.93},{wide:.95,deep:.9,lean:.82,ang:.9,arms:[.03,-.02,0],beat:1,gawk:.5,size:.99}];
-const kitted=(k,y)=>Object.assign(k,{way:y});kitted(KIT.you,{});kitted(KIT.rival,{wide:.92,deep:1.12,lean:.95,ang:1.2,arms:[.015,.015,.02],beat:1.08,size:.965,seed:4.1});
+const kitted=(k,y)=>Object.assign(k,{way:y});kitted(KIT.you,{});kitted(KIT.rival,{rival:true,wide:.92,deep:1.12,lean:.95,ang:1.2,arms:[.015,.015,.02],beat:1.08,size:.965,seed:4.1});
 export const someone=i=>kitted([COL[i*7%10],COL[(i*3+6)%10].map(v=>v*.5+.015),PAN[i*3%5],HEL[i*2%5]],{...WAYS[(i*3+1)%8],seed:i*2.7});
 export class Figure{
-  constructor(kit,lod=0){this.lod=lod;this.gearMode=0;this.Y={...Y0,...kit.way};this.m=new Float32Array(NB*16);const v=c=>({value:new T.Vector3(...c)}),u={bones:{value:this.m},c0:v(kit[0]),c1:v(kit[1]),c2:v(kit[2]),c3:v(kit[3]),dust:{value:.25},hide:{value:0},flap:{value:new T.Vector2()}};this.u=u;this.mesh=new T.Mesh(geo[lod],mat(VS,FS,u,{side:T.DoubleSide}));this.sh=new T.Mesh(geo[1],mat(VS,'flat in float mt;uniform float hide;out vec4 o;void main(){if(hide>2.5&&mt<15.5)discard;o=vec4(1.);}',u,{side:T.DoubleSide}));for(const m of[this.mesh,this.sh])m.frustumCulled=false;this.sh.layers.set(1);this.sh.layers.enable(2);this.mesh.renderOrder=0;scene.add(this.mesh);shade.add(this.sh);
+  constructor(kit,lod=0){this.lod=lod;this.gearMode=0;this.Y={...Y0,...kit.way};const identity=riderLook(kit);this.m=new Float32Array(NB*16);const v=c=>({value:new T.Vector3(...c)}),u={bones:{value:this.m},c0:v(kit[0]),c1:v(kit[1]),c2:v(kit[2]),c3:v(kit[3]),build:{value:tailoring(identity)},dust:{value:.25},chair:{value:0},bare:{value:0},fingers:{value:new T.Vector4(.2,.2,0,0)},hide:{value:0},flap:{value:new T.Vector2()}};this.u=u;this.mesh=new T.Mesh(geo[lod],mat(VS,FS,u,{side:T.DoubleSide}));this.sh=new T.Mesh(geo[1],mat(VS,'flat in float mt;uniform float hide;out vec4 o;void main(){if(hide>2.5&&mt<15.5)discard;o=vec4(1.);}',u,{side:T.DoubleSide}));for(const m of[this.mesh,this.sh])m.frustumCulled=false;this.sh.layers.set(1);this.sh.layers.enable(2);this.mesh.renderOrder=0;scene.add(this.mesh);shade.add(this.sh);
+    Object.assign(u,{talk:{value:0},blink:{value:0},gaze:{value:new T.Vector2()},room:{value:new T.Vector4(0,1,.3,0)}});
+    this.portrait=attachFace(this,identity);
     this.hy=null;this.a={flex:.4,lean:0,edge:0,yaw:0,bend:.45,tuck:0,air:0,wide:0,plant:[0,0],swing:0,back:0};this.P={}}
   show(v){this.mesh.visible=this.sh.visible=v}
   // 0: skis and poles, 2: the sled, 3: neither
@@ -82,7 +148,7 @@ export class Figure{
     const gaze=nrm(add(turn(F,U,-o*.63),lev,.035-tk*.18)),hu=nrm(lerp(lev,u1,.3));P.top=add(add(P.neck,hu,.322),gaze,.042);this.bone('head',P.neck,P.top,mul(gaze,-1));
     for(const d of[1,-1]){const s_=d===1?'R':'L',hp=P['hip'+s_]=add(add(hip,r,d*.095),u0,-.024),an=P['ankle'+s_]=at(d*(.142+.305*br),.335+br*(-.218+.26*Math.sin(Math.PI*br)),-.429+br*.091+ch*.061),kn=P['knee'+s_]=this.ik(hp,an,.419,.409,nrm(add(add(U,R,.19*d),F,.26)));this.bone('thigh'+s_,hp,kn,mul(U,-1));this.bone('shin'+s_,kn,an,bk);
       const ft=turn(F,R,.83-br*.39);this.bone('foot'+s_,an,add(add(an,ft,.182),cross(R,ft),-.075),cross(R,ft));
-      const sh=P['sh'+s_]=add(add(P.neck,r,d*.184),u1,-.065),h=at(d*.333,.369,.067-tk*.14+d*o*.13),wr=P['wr'+s_]=add(h,U,.069),el=P['el'+s_]=this.ik(sh,wr,.305,.281,nrm(add(add(bk,R,d*.94),U,.08)));this.bone('uarm'+s_,sh,el,bk);this.bone('farm'+s_,el,wr,nrm(add(bk,U,-.55)));this.bone('hand'+s_,wr,add(h,F,.043),bk);P['hand'+s_]=h;P['pole'+s_]=mul(U,-1);
+      const sh=P['sh'+s_]=add(add(P.neck,r,d*.184),u1,-.065),h=at(d*.333,.369,.067-tk*.14+d*o*.13),wr=P['wr'+s_]=add(h,U,.069),el=P['el'+s_]=this.ik(sh,wr,.305,.281,nrm(add(add(bk,R,d*.94),U,.08)));sleeve(this,s_,sh,el,wr,nrm(sub(add(h,F,.043),wr)));P['hand'+s_]=h;P['pole'+s_]=mul(U,-1);
       P['ski'+s_]={c:at(d*.269,.012,0),F,R,U,sd:d}}
     this.u.flap.value.set((s.t||0)*13,Math.min(.005,(s.speed||0)*.00024));this.u.dust.value=mix(this.u.dust.value,s.powder||0,dt*.6)}
   // after a fall the sled goes its own way
@@ -97,7 +163,7 @@ export class Figure{
   // somebody far off need not be worked out anew for every picture: only every n-th time (then this gives the time that went by), and is moved along in between (0)
   lag(p,dt,n){this.owe=(this.owe||0)+dt;const a=this.at;this.nth=(this.nth??(Math.random()*8|0))+1;if(a&&n>1&&this.nth%n){const m=this.m,x=p[0]-a[0],y=p[1]-a[1],z=p[2]-a[2];for(let k=12;k<m.length;k+=16){m[k]+=x;m[k+1]+=y;m[k+2]+=z}a[0]=p[0];a[1]=p[1];a[2]=p[2];return 0}if(a){a[0]=p[0];a[1]=p[1];a[2]=p[2]}else this.at=[p[0],p[1],p[2]];const q=this.owe;this.owe=0;return q}
   // s: what the ride says. dt: seconds
-  pose(s,dt){if(this.gearMode!==(s.sled?2:0))this.equip(s.sled?2:0);if(s.sled)return this.sit(s,dt);if(!(this.m[0]+this.m[12]+(this.hy||0)+(this.vy||0)+this.a.lean+(this.a.gaze||0)<1e9)){this.hy=null;this.way=this.up=null;this.a={lean:0,tuck:0,air:0,plant:[0,0]};this.m.fill(0)}
+  pose(s,dt){this.u.chair.value=0;this.u.blink.value=0;if(this.gearMode!==(s.sled?2:0))this.equip(s.sled?2:0);if(s.sled)return this.sit(s,dt);if(!(this.m[0]+this.m[12]+(this.hy||0)+(this.vy||0)+this.a.lean+(this.a.gaze||0)<1e9)){this.hy=null;this.way=this.up=null;this.a={lean:0,tuck:0,air:0,plant:[0,0]};this.m.fill(0)}
     const a=this.a,Y=this.Y,k=r=>1-Math.exp(-dt*r),go=(n,v,r)=>{a[n]=(a[n]||0)+(v-(a[n]||0))*k(r)},P=this.P;
     // a pull towards v that never jerks: speeds up, slows down, no kink. w: how quick
     const ease=(n,v,w)=>{const d='_'+n,x=a[n]||0,q=a[d]||0,f=1+2*dt*w,h=dt*w*w,z=1/(f+dt*h);a[n]=(f*x+dt*q+dt*h*v)*z;a[d]=(q+h*(v-x))*z};
@@ -190,12 +256,12 @@ export class Figure{
       if(a.grab>.02&&i===0){const g=feet[0];h=lerp(h,add(add(g.c,g.F,.10),g.U,.20),clamp(a.grab*aw*1.1,0,1))}
       const d0=sub(h,sh),D=len(d0),mx=.548,sf=.50;if(D>sf)h=add(sh,d0,(sf+(mx-sf)*Math.tanh((D-sf)/(mx-sf)))/D);                      // never quite straight
       const el=this.ik(sh,h,.305,.281,nrm(add(add(mul(cr,sd*mix(.95,.35,a.tuck)),bu,-.70),bf,-.40)));P['sh'+s_]=sh;P['el'+s_]=el;P['wr'+s_]=h;
-      const hd=nrm(sub(h,el));this.bone('uarm'+s_,sh,el,nrm(add(mul(bf,-1),bu,-.2)));this.bone('farm'+s_,el,h,nrm(add(mul(bf,-1),bu,-.35)));
+      const hd=sleeve(this,s_,sh,el,h,nrm(sub(h,el)));
       // the pole hangs from the fist: back in the tuck, back and out while he turns, tip swung forward to the snow for the plant
       let pd=nrm(add(add(mul(bf,-mix(.98+.16*outer+Y.pole,2.6,a.tuck)+1.16*reach+.25*dab-.45*trail),[0,-1,0],mix(.92,.34,a.tuck)),cr,sd*(.20+.26*outer+aw*.30+a.skid*.12-a.tuck*.14-.08*reach)));if(trick)pd=nrm(lerp(pd,add(add(mul(fh,-1),cr,sd*(.52+.25*iron)),[0,1,0],-.34+.63*grab+.15*fold),aw));
       const ph=add(add(h,hd,.075),bf,.03);
       const rch=snow(ph[0]+pd[0],ph[2]+pd[2]),gap=ph[1]-rch;if(gap>-.5){const lim=gap/1.05,lift=clamp(-pd[1]-lim,0,1);if(lift>0){const y=-clamp(lim,.05,.98),m=Math.sqrt((1-y*y)/Math.max(1e-4,pd[0]*pd[0]+pd[2]*pd[2]));pd=[pd[0]*m,y,pd[2]*m]}}
-      const fing=nrm(add(mul(bf,1),hd,.4));this.bone('hand'+s_,h,add(h,hd,.1),nrm(mul(fing,-1)));const px=nrm(cross(pd,cr)),pz=cross(cross(mul(pd,-1),px),mul(pd,-1));this.put(18+i,ph,[nrm(cross(mul(pd,-1),pz)),mul(pd,-1),nrm(pz)]);P['hand'+s_]=ph;P['pole'+s_]=pd}
+      const px=nrm(cross(pd,cr)),pz=cross(cross(mul(pd,-1),px),mul(pd,-1));this.put(18+i,ph,[nrm(cross(mul(pd,-1),pz)),mul(pd,-1),nrm(pz)]);P['hand'+s_]=ph;P['pole'+s_]=pd}
     if(trick){
       // Rotate about the mass of the body, not about the boots. This also
       // transforms the poles, ski frames and the pose passed to the fall solver.
@@ -222,7 +288,10 @@ export class Figure{
     {const q=this.u.flap.value,w=Math.min(1.3,spd/22)*(1-.35*clamp(a.tuck,0,1));q.x+=dt*(9+spd*2.3);if(q.x>6283.18)q.x-=6283.18;q.y=.0052*w*w}
     this.u.dust.value+=((s.powder||0)-this.u.dust.value)*k(.6)}
   plant(right){const p=this.a.plant,i=right?0:1;if(p[i]<=0)p[i]=1}
-  ik(a,b,l1,l2,pole){let d=sub(b,a),D=len(d);const m=(l1+l2)*.9985;if(D>m)D=m;d=nrm(d);const x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x));let p=sub(pole,mul(d,dot(pole,d)));p=nrm(p);return add(add(a,d,x),p,h)}
+  ik(a,b,l1,l2,pole){let d=sub(b,a),D=len(d);const m=(l1+l2)*.9985;if(D>m)D=m;
+    if(D<1e-6)return add(a,nrm(pole),l1);
+    D=Math.max(Math.abs(l1-l2)+1e-5,D);d=nrm(d);const x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x));let p=sub(pole,mul(d,dot(pole,d)));if(dot(p,p)<1e-8)p=cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0]);
+    p=nrm(p);return add(add(a,d,x),p,h)}
   // ---------- a fall (tumble.js). s: how he was moving. push: what hit him. how: {low: how fast his feet still go, floor: what he falls on indoors}
   tumble(s,push,how={}){if(this.gearMode===2&&this.seat)this.free={...this.seat,v:add(mul(s.v,.26),[0,1,0],1.65),w:3.5*(s.side||1)};this.R=new Tumble(this.m,this.Y?.size||1,this.sk!==false,{v:s.v,low:how.low,push,rate:how.rate},how.floor)}
   fall(dt,onHit){const R=this.R;if(R.run(dt))R.put(this.m,this.P);if(this.free)this.loose(dt);if(onHit){for(const h of R.hits)onHit(h);if(R.slide&&R.slide[3]>2.5)onHit({p:R.slide,v:R.slide[3],go:R.B.pelvis.v,slide:true})}this.u.dust.value+=(1.1-this.u.dust.value)*Math.min(1,dt*1.5)}
